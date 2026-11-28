@@ -30,7 +30,7 @@ module Data.Musical.Export.MusicXML where
 
 open import Level using (0ℓ; lift)
 open import Data.Bool using (Bool; true; false; if_then_else_)
-open import Data.Nat using (ℕ; zero; suc)
+open import Data.Nat using (ℕ; zero; suc; _+_)
 open import Data.Nat.Show as ℕShow using ()
 open import Data.Fin using (Fin; toℕ)
 open import Data.Fin.Properties as Fin using ()
@@ -61,7 +61,7 @@ open import Data.Musical.Pitch.Octave using (note)
 open import Data.Musical.Pitch.Accidental using (Accidental; natural; flat; sharp)
 open import Data.Musical.Time using (TimeCat; BeatTime)
 open import Data.Musical.Piece using (Piece; reindexTime)
-open import Data.Musical.Music using (MaybePitchInterval)
+open import Data.Musical.Music using (MaybePitchInterval; Sound; rest; attack; sustain; SoundInterval)
 
 ------------------------------------------------------------------------
 -- Finite time restriction
@@ -182,4 +182,79 @@ renderMusicXML :
   Piece (BeatTime n) (MaybePitchInterval zero) →
   String
 renderMusicXML m n p = renderXML (pieceToMusicXML m n p)
+
+------------------------------------------------------------------------
+-- Articulation-aware SoundInterval → MusicXML
+------------------------------------------------------------------------
+
+private
+  durationToType : ℕ → String
+  durationToType 1 = "quarter"
+  durationToType 2 = "half"
+  durationToType 3 = "half"
+  durationToType 4 = "whole"
+  durationToType _ = "quarter"
+
+  consumeSustains : ℕ → List Sound → ℕ × List Sound
+  consumeSustains dur (sustain _ ∷ xs) = consumeSustains (dur + 1) xs
+  consumeSustains dur xs               = dur , xs
+
+  consumeRests : ℕ → List Sound → ℕ × List Sound
+  consumeRests dur (rest ∷ xs) = consumeRests (dur + 1) xs
+  consumeRests dur xs          = dur , xs
+
+  durationChildren : ℕ → List (XMLM A)
+  durationChildren 3 =
+    textElement "duration" [] "3" ∷
+    textElement "type"     [] "half" ∷
+    element "dot" [] [] ∷ []
+  durationChildren d =
+    textElement "duration" [] (ℕShow.show d) ∷
+    textElement "type"     [] (durationToType d) ∷ []
+
+  soundsToXML : ℕ → List Sound → List (XMLM A)
+  soundsToXML _       []             = []
+  soundsToXML zero    _              = []
+  soundsToXML (suc f) (rest ∷ xs)    =
+    let (dur , ys) = consumeRests 1 xs
+    in element "note" [] (element "rest" [] [] ∷ durationChildren dur) ∷ soundsToXML f ys
+  soundsToXML (suc f) (sustain _ ∷ xs) =
+    soundsToXML f xs
+  soundsToXML (suc f) (attack p ∷ xs) =
+    let (dur , ys) = consumeSustains 1 xs
+    in element "note" [] (pitchToXML p ∷ durationChildren dur) ∷ soundsToXML f ys
+
+  soundMeasureToXML : ℕ → ℕ → Bool → List Sound → XMLM A
+  soundMeasureToXML num beats isFirst events =
+    let notes = soundsToXML (Data.List.length events) events
+        body  = if isFirst then attributesXML beats ∷ notes else notes
+    in element "measure" (("number" , ℕShow.show (suc num)) ∷ []) body
+
+finSoundPieceToMusicXML :
+  ∀ m n {zero} →
+  Piece (FinBeatTime m n) (SoundInterval zero) →
+  XMLDoc
+finSoundPieceToMusicXML m n p =
+  let measures = map (λ i → soundMeasureToXML (toℕ i) n (isZero (toℕ i))
+                              (map (λ j → Functor.F₀ p (i , j)) (toList (allFin n))))
+                     (toList (allFin m))
+      partList = element "part-list" []
+                   ( element "score-part" (("id" , "P1") ∷ [])
+                       (textElement "part-name" [] "Melody" ∷ [])
+                   ∷ []
+                   )
+      part     = element "part" (("id" , "P1") ∷ []) measures
+  in element "score-partwise" (("version" , "4.0") ∷ []) (partList ∷ part ∷ [])
+
+soundPieceToMusicXML :
+  ∀ m n {zero} →
+  Piece (BeatTime n) (SoundInterval zero) →
+  XMLDoc
+soundPieceToMusicXML m n p = finSoundPieceToMusicXML m n (reindexTime (embedFinBeat m n) p)
+
+renderSoundMusicXML :
+  ∀ m n {zero} →
+  Piece (BeatTime n) (SoundInterval zero) →
+  String
+renderSoundMusicXML m n p = renderXML (soundPieceToMusicXML m n p)
 ```

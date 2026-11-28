@@ -19,7 +19,7 @@ open import Data.Musical.Piece using (Piece)
 open import Data.Musical.Music using (MaybePitchInterval; SoundInterval)
 import Data.Musical.DSL.Beat as Beat
 import Data.Musical.DSL.Relative as Rel
-open import Data.Musical.Export.MusicXML using (renderMusicXML)
+open import Data.Musical.Export.MusicXML using (renderSoundMusicXML)
 open import Data.Musical.Export.MIDI using (soundPieceToMidi; renderSoundMIDI)
 
 C4 E4 : Pitch
@@ -42,9 +42,6 @@ maryPhrase = let open Beat in phrases
 maryHadALittleLamb : Piece (BeatTime 4) (MaybePitchInterval C4)
 maryHadALittleLamb = Beat.toBeatPiece 4 C4 maryPhrase
 
-maryMusicXML : String
-maryMusicXML = renderMusicXML 8 4 maryHadALittleLamb
-
 maryRelative : Rel.RelPhrase
 maryRelative = let open Rel in phrases
   ( ─    ∷ ↘ 2 ∷ ↘ 2 ∷ ↗ 2
@@ -63,6 +60,9 @@ maryFromRelative = Rel.toBeatPiece 4 E4 maryRelative
 
 marySoundPiece : Piece (BeatTime 4) (SoundInterval C4)
 marySoundPiece = Beat.toBeatSoundPiece 4 C4 maryPhrase
+
+maryMusicXML : String
+maryMusicXML = renderSoundMusicXML 8 4 marySoundPiece
 
 maryMidi : MidiFile
 maryMidi = soundPieceToMidi 8 4 480 marySoundPiece
