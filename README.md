@@ -51,7 +51,7 @@ Work that would make the categorical structure carry weight:
    (`transpose-reindex`, from the general `postcompose-precompose`), and
    it distributes over voice concatenation. Remaining: the action law as
    a natural isomorphism of functors, and compatibility with export.
-2. **Non-trivial morphisms in `Music`.** *(Started.)* `Data.Musical.Evolution`
+2. **Non-trivial morphisms in `Music`.** *(Started; prototype alternative in `Data.Musical.Articulation`.)* `Data.Musical.Evolution`
    defines `Evolution`, the free category on the quiver of legal
    articulation steps (`toRest`, `toAttack`, `holdAttack`, `holdSustain`;
    a hold must keep the same pitch, as judged by a chosen `PitchEq`). A morphism is a path, so a
@@ -96,6 +96,7 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
 | `Data.Musical.Pitch.Equality` | `PitchEq`: the `spelling` and `tempered` setoids on `Pitch` and the refinement `spelling ⊑ tempered` |
+| `Data.Musical.Articulation` | Prototype: category `Art A` of states (rest / sounding) with articulation in the morphisms, so identity is a hold and stretching by precomposition keeps one note; `mapArt` for a change of equality |
 | `Data.Musical.TimeMaps` | Time functors: meters into the line of steps, scaling, delay |
 | `Data.Musical.Sequence` | Sequential composition `cat` of legal streams: the join is an explicit obligation (`Join`, free for rests and attacks); unit, prefix/suffix and associativity laws; `catPiece` |
 | `Data.Musical.Transpose` | Transposition: canonical spelling, `ℤ`-action, endofunctor of `Evolution`, naturality in time |
