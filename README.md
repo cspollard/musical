@@ -67,7 +67,10 @@ Work that would make the categorical structure carry weight:
    step"; paths of different length are never identified. Remaining: sub-beat
    grids, the DSL hook `toBeatEvolution?` (Beat DSL phrases are legal by construction; other DSLs still to do), and
    re-articulation (attack of the same pitch) as a distinct step.
-3. **Time as a real structure.** Time-scaling and meter changes as
+3. **Sequential composition.** *(Done: `Data.Musical.Sequence`.)* `cat L p q`
+   plays `p` for `L` steps and then `q`; unlike parallel composition it
+   needs a legal join, so the obligation is part of its type.
+4. **Time as a real structure.** Time-scaling and meter changes as
    functors between time categories, with proofs of how they act on
    pieces; bar/beat/sub-beat grids related by embeddings.
 4. **A proper monoidal structure for voices** with voice identity (so
@@ -91,6 +94,7 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
 | `Data.Musical.Pitch.Equality` | `PitchEq`: the `spelling` and `tempered` setoids on `Pitch` and the refinement `spelling ⊑ tempered` |
+| `Data.Musical.Sequence` | Sequential composition `cat` of legal streams: the join is an explicit obligation (`Join`, free for rests and attacks); unit, prefix/suffix and associativity laws; `catPiece` |
 | `Data.Musical.Transpose` | Transposition: canonical spelling, `ℤ`-action, endofunctor of `Evolution`, naturality in time |
 | `Data.Musical.Sound` | `Snd A` and `Sound`; lifting a setoid on `A` to `Snd A` |
 | `Data.Musical.Evolution` | `Evolution` path category of articulation steps; legal streams as functors `BeatTime n → Evolution` |

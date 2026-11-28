@@ -33,6 +33,7 @@ open import Data.Musical.Export.MIDI using (midiNote)
 open import Data.Musical.Examples.MaryHadALittleLamb
   using (maryMidiHex; maryDuetMidiHex; maryMusicXML; maryFromRelative; marySoundPiece)
 open import Data.Musical.Transpose using (transposeP; transposeSound; transposeP-+)
+import Data.Musical.Sequence as Seq
 open import Data.Musical.Sample using (sampleBeats; takeMeasures)
 ```
 
@@ -253,6 +254,32 @@ transpose-tie :
   isYes (Evo.legal? spelling
     (Data.List.map (transposeSound (+ 5)) (attack C♯4 ∷ sustain C♯4 ∷ []))) ≡ true
 transpose-tie = refl
+```
+
+## Sequential composition
+
+```agda
+-- Two bars of C4, then D4: the stream is the first part, then the second.
+seq-at-0 seq-at-2 :
+  Seq.cat tempered 2 (Evo.at tempered (attack C4 ∷ sustain C4 ∷ []))
+                     (Evo.at tempered (attack D4 ∷ []))
+  0 ≡ attack C4
+seq-at-0 = refl
+seq-at-2 = refl
+
+-- The join obligation: a sustain cannot follow a different pitch, but a
+-- fresh attack can follow anything.
+join-bad : isYes (Evo.step? tempered (sustain C4) (sustain D4)) ≡ false
+join-bad = refl
+
+join-free : isYes (Evo.step? tempered (sustain C4) (attack D4)) ≡ true
+join-free = refl
+
+-- Lists: legal pieces concatenate when the join is legal.
+seq-list :
+  isYes (Evo.legal? tempered (attack C4 ∷ sustain C4 ∷ attack D4 ∷ sustain D4 ∷ []))
+  ≡ true
+seq-list = refl
 ```
 
 ## Relative DSL agrees with the beat DSL
