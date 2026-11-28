@@ -45,10 +45,17 @@ Work that would make the categorical structure carry weight:
 1. **Transposition as a natural transformation.** Prove that transposing
    commutes with time reindexing and with export, and that transposition
    by `a` then `b` is transposition by `a + b` (an action of `ℤ`).
-2. **Non-trivial morphisms in `Music`.** Make hom-sets record *how* a
-   state evolves (held, re-articulated, tied), so that functoriality of a
-   `Piece` is a real constraint rather than free. Articulation should be
-   visible to the category.
+2. **Non-trivial morphisms in `Music`.** *(Started.)* `Data.Musical.Evolution`
+   defines `Evolution`, the free category on the quiver of legal
+   articulation steps (`toRest`, `toAttack`, `holdAttack`, `holdSustain`;
+   a hold must keep the same semitone). A morphism is a path, so a
+   `Piece … Evolution` records how the state evolves, and functoriality
+   is a real constraint: `F₁ (g ∘ h)` is the concatenated path.
+   `beatPiece?` builds such a piece from a `Sound` stream when it is
+   legal (an orphan or mismatched `sustain` is rejected), and `forget`
+   maps back to `SoundInterval` for the exporters. Remaining: sub-beat
+   grids, a DSL that produces legal streams by construction, and
+   re-articulation (attack of the same pitch) as a distinct step.
 3. **Time as a real structure.** Time-scaling and meter changes as
    functors between time categories, with proofs of how they act on
    pieces; bar/beat/sub-beat grids related by embeddings.
@@ -71,6 +78,7 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Music` | `MaybePitchInterval`, `SoundInterval`, `Sound` (rest / attack / sustain) |
 | `Data.Musical.Polyphony` | Pointwise parallel composition, `PolyMusic` |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
+| `Data.Musical.Evolution` | `Evolution` path category of articulation steps; legal streams as functors `BeatTime n → Evolution` |
 | `Data.Musical.Events` | Interpretation of `Sound` streams as timed events; bar splitting and ties |
 | `Data.Musical.Sample` | Finite grids and sampling of pieces for export |
 | `Data.Musical.Export.{MIDI,MusicXML}` | Exporters |

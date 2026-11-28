@@ -7,7 +7,7 @@ module) to execute them.
 ```agda
 module Data.Musical.Tests where
 
-open import Data.Bool using (true; false)
+open import Data.Bool using (Bool; true; false)
 open import Data.Integer using (+_)
 import Data.List
 open import Data.List using (List; []; _∷_)
@@ -26,6 +26,8 @@ open import Data.Musical.Pitch.Solfege using (Do; Re)
 open import Data.Musical.Pitch.Accidental using (natural; sharp; flat)
 open import Data.Musical.Music using (Sound; rest; attack; sustain)
 open import Data.Musical.Events
+open import Data.Musical.Evolution using (legal?; beatPiece?; Legal)
+open import Relation.Nullary using (Dec; yes; no)
 open import Data.Musical.Export.MIDI using (midiNote)
 open import Data.Musical.Examples.MaryHadALittleLamb
   using (maryMidiHex; maryDuetMidiHex; maryMusicXML)
@@ -156,4 +158,34 @@ mary-header = refl
 
 duet-header : header maryDuetMidiHex ≡ just "4d546864000000060001000201e0"
 duet-header = refl
+```
+
+## Evolution (articulation as morphisms)
+
+A stream is legal when every sustain continues a note of the same
+semitone; legal streams give genuine functors into `Evolution`.
+
+```agda
+isYes : ∀ {A : Set} → Dec A → Bool
+isYes (yes _) = true
+isYes (no _)  = false
+
+legal-ok : isYes (legal? (attack C4 ∷ sustain C4 ∷ rest ∷ attack D4 ∷ [])) ≡ true
+legal-ok = refl
+
+legal-orphan : isYes (legal? (rest ∷ sustain C4 ∷ [])) ≡ false
+legal-orphan = refl
+
+legal-mismatch : isYes (legal? (attack C4 ∷ sustain D4 ∷ [])) ≡ false
+legal-mismatch = refl
+
+isJust : ∀ {A : Set} → Maybe A → Bool
+isJust (just _) = true
+isJust nothing  = false
+
+beatPiece-ok : isJust (beatPiece? 4 (attack C4 ∷ sustain C4 ∷ rest ∷ [])) ≡ true
+beatPiece-ok = refl
+
+beatPiece-bad : isJust (beatPiece? 4 (rest ∷ sustain C4 ∷ [])) ≡ false
+beatPiece-bad = refl
 ```
