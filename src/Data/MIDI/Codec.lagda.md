@@ -3,6 +3,10 @@
 Binary encoder and structural decoder for Standard MIDI Files (`MidiFile`)
 over `List Byte`.
 
+TODO: Complete `decodeMidi` (event/track/header decoding) and prove the
+MIDI round-trip / `RightInverse` theorem (`decodeMidi (encodeMidi m) ≡ just m`,
+along with `decodeVLQ (encodeVLQ n) ≡ just (n , [])`).
+
 ```agda
 module Data.MIDI.Codec where
 
