@@ -48,12 +48,17 @@ Work that would make the categorical structure carry weight:
 2. **Non-trivial morphisms in `Music`.** *(Started.)* `Data.Musical.Evolution`
    defines `Evolution`, the free category on the quiver of legal
    articulation steps (`toRest`, `toAttack`, `holdAttack`, `holdSustain`;
-   a hold must keep the same semitone). A morphism is a path, so a
+   a hold must keep the same pitch, as judged by a chosen `PitchEq`). A morphism is a path, so a
    `Piece … Evolution` records how the state evolves, and functoriality
    is a real constraint: `F₁ (g ∘ h)` is the concatenated path.
    `beatPiece?` builds such a piece from a `Sound` stream when it is
-   legal (an orphan or mismatched `sustain` is rejected), and `forget`
-   maps back to `SoundInterval` for the exporters. Remaining: sub-beat
+   legal (an orphan or mismatched `sustain` is rejected). `Evolution E`
+   is parametrised by the equality on pitch: `spelling` (C♯ ≠ D♭) or
+   `tempered` (C♯ = D♭), related by `spelling ⊑ tempered`, which induces a
+   functor `Evolution spelling → Evolution tempered`
+   (`Data.Musical.Evolution.Change`). MIDI export is typed on `tempered`,
+   MusicXML on `spelling`. Morphism equality is "same length, step by
+   step"; paths of different length are never identified. Remaining: sub-beat
    grids, a DSL that produces legal streams by construction, and
    re-articulation (attack of the same pitch) as a distinct step.
 3. **Time as a real structure.** Time-scaling and meter changes as
@@ -79,6 +84,8 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Music` | `Sound` (rest / attack / sustain) and the thin category `SoundInterval` |
 | `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
+| `Data.Musical.Pitch.Equality` | `PitchEq`: the `spelling` and `tempered` setoids on `Pitch` and the refinement `spelling ⊑ tempered` |
+| `Data.Musical.Sound` | `Snd A` and `Sound`; lifting a setoid on `A` to `Snd A` |
 | `Data.Musical.Evolution` | `Evolution` path category of articulation steps; legal streams as functors `BeatTime n → Evolution` |
 | `Data.Musical.Events` | Interpretation of `Sound` streams as timed events; bar splitting and ties |
 | `Data.Musical.Sample` | Finite grids and sampling of pieces for export |
@@ -100,7 +107,8 @@ returns `nothing` (rather than a silently altered file) for pitches
 outside 0–127, an invalid division, or a sub-beat count that does not
 divide `ppqn`.
 
-Limitations: `∥` identifies voices by position (see
+Limitations: sub-beat grids have no `Evolution` support yet (they still
+export via `SoundInterval`); `∥` identifies voices by position (see
 `Data.Musical.Polyphony`); the MIDI codec is encode-only; MusicXML note
 types are approximate for subdivisions that do not map onto standard note
 values.

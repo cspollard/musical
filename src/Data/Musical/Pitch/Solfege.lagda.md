@@ -1,7 +1,7 @@
 # Solfege Notes
 
 Diatonic solfege syllables (`Do`, `Re`, `Mi`, `Fa`, `Sol`, `La`, `Ti`),
-together with their equivalence relation, decidable equality, and `Setoid`
+together with their equivalence relation (propositional equality), decidable equality, and `Setoid`
 structure. Note that `Do` is capitalized because `do` is a reserved keyword
 in Agda.
 
@@ -11,68 +11,38 @@ module Data.Musical.Pitch.Solfege where
 open import Level using (0ℓ)
 open import Relation.Binary using (Rel; Setoid; IsEquivalence; Decidable)
 open import Relation.Nullary using (Dec; yes; no)
+open import Relation.Binary.PropositionalEquality as ≡ using (_≡_)
 
 data Solfege : Set where
   Do Re Mi Fa Sol La Ti : Solfege
 
-data _≈_ : Rel Solfege 0ℓ where
-  do≈  : Do  ≈ Do
-  re≈  : Re  ≈ Re
-  mi≈  : Mi  ≈ Mi
-  fa≈  : Fa  ≈ Fa
-  sol≈ : Sol ≈ Sol
-  la≈  : La  ≈ La
-  ti≈  : Ti  ≈ Ti
+-- Solfege is a discrete set: its equivalence is propositional equality.
+_≈_ : Rel Solfege 0ℓ
+_≈_ = _≡_
 
 refl : {x : Solfege} → x ≈ x
-refl {Do}  = do≈
-refl {Re}  = re≈
-refl {Mi}  = mi≈
-refl {Fa}  = fa≈
-refl {Sol} = sol≈
-refl {La}  = la≈
-refl {Ti}  = ti≈
+refl = ≡.refl
 
 sym : {x y : Solfege} → x ≈ y → y ≈ x
-sym do≈  = do≈
-sym re≈  = re≈
-sym mi≈  = mi≈
-sym fa≈  = fa≈
-sym sol≈ = sol≈
-sym la≈  = la≈
-sym ti≈  = ti≈
+sym = ≡.sym
 
 trans : {x y z : Solfege} → x ≈ y → y ≈ z → x ≈ z
-trans do≈  do≈  = do≈
-trans re≈  re≈  = re≈
-trans mi≈  mi≈  = mi≈
-trans fa≈  fa≈  = fa≈
-trans sol≈ sol≈ = sol≈
-trans la≈  la≈  = la≈
-trans ti≈  ti≈  = ti≈
+trans = ≡.trans
 
 isEquivalence : IsEquivalence _≈_
-isEquivalence = record
-  { refl  = refl
-  ; sym   = sym
-  ; trans = trans
-  }
+isEquivalence = ≡.isEquivalence
 
 setoid : Setoid 0ℓ 0ℓ
-setoid = record
-  { Carrier       = Solfege
-  ; _≈_           = _≈_
-  ; isEquivalence = isEquivalence
-  }
+setoid = ≡.setoid Solfege
 
 _≟_ : Decidable _≈_
-Do  ≟ Do  = yes do≈
-Re  ≟ Re  = yes re≈
-Mi  ≟ Mi  = yes mi≈
-Fa  ≟ Fa  = yes fa≈
-Sol ≟ Sol = yes sol≈
-La  ≟ La  = yes la≈
-Ti  ≟ Ti  = yes ti≈
+Do  ≟ Do  = yes ≡.refl
+Re  ≟ Re  = yes ≡.refl
+Mi  ≟ Mi  = yes ≡.refl
+Fa  ≟ Fa  = yes ≡.refl
+Sol ≟ Sol = yes ≡.refl
+La  ≟ La  = yes ≡.refl
+Ti  ≟ Ti  = yes ≡.refl
 Do  ≟ Re  = no λ ()
 Do  ≟ Mi  = no λ ()
 Do  ≟ Fa  = no λ ()

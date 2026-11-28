@@ -24,9 +24,10 @@ open import Data.MIDI.Codec using (encodeVLQ; decodeVLQ; bytesToHex)
 open import Data.Musical.Pitch using (Pitch; pitch)
 open import Data.Musical.Pitch.Solfege using (Do; Re)
 open import Data.Musical.Pitch.Accidental using (natural; sharp; flat)
-open import Data.Musical.Music using (Sound; rest; attack; sustain)
+open import Data.Musical.Sound using (Sound; rest; attack; sustain)
+open import Data.Musical.Pitch.Equality using (spelling; tempered)
 open import Data.Musical.Events
-open import Data.Musical.Evolution using (legal?; beatPiece?; Legal)
+import Data.Musical.Evolution as Evo
 open import Relation.Nullary using (Dec; yes; no)
 open import Data.Musical.Export.MIDI using (midiNote)
 open import Data.Musical.Examples.MaryHadALittleLamb
@@ -77,10 +78,11 @@ rt-big  = refl
 ## Pitches
 
 ```agda
-C4 C♯4 D4 C10 : Pitch
+C4 C♯4 D♭4 D4 C10 : Pitch
 C4  = pitch Do (+ 4)  natural
 C♯4 = pitch Do (+ 4)  sharp
 D4  = pitch Re (+ 4)  natural
+D♭4 = pitch Re (+ 4)  flat
 C10 = pitch Do (+ 10) natural
 
 midi-C4 : Maybe.map toℕ (midiNote C4) ≡ just 60
@@ -96,30 +98,30 @@ midi-out-of-range = refl
 ```agda
 -- An attack followed by sustains is one note; trailing rests merge.
 ev-basic :
-  toEvents (attack C4 ∷ sustain C4 ∷ sustain C4 ∷ rest ∷ rest ∷ [])
+  toEvents tempered (attack C4 ∷ sustain C4 ∷ sustain C4 ∷ rest ∷ rest ∷ [])
   ≡ sounding C4 3 ∷ resting 2 ∷ []
 ev-basic = refl
 
 -- A sustain with nothing to continue starts a note instead of vanishing.
 ev-orphan-sustain :
-  toEvents (sustain C4 ∷ sustain C4 ∷ [])
+  toEvents tempered (sustain C4 ∷ sustain C4 ∷ [])
   ≡ sounding C4 2 ∷ []
 ev-orphan-sustain = refl
 
 ev-sustain-after-rest :
-  toEvents (rest ∷ sustain C4 ∷ [])
+  toEvents tempered (rest ∷ sustain C4 ∷ [])
   ≡ resting 1 ∷ sounding C4 1 ∷ []
 ev-sustain-after-rest = refl
 
 -- A sustain of a different pitch starts a new note.
 ev-pitch-change :
-  toEvents (attack C4 ∷ sustain D4 ∷ [])
+  toEvents tempered (attack C4 ∷ sustain D4 ∷ [])
   ≡ sounding C4 1 ∷ sounding D4 1 ∷ []
 ev-pitch-change = refl
 
 -- Repeated attacks are separate notes.
 ev-repeat :
-  toEvents (attack C4 ∷ attack C4 ∷ [])
+  toEvents tempered (attack C4 ∷ attack C4 ∷ [])
   ≡ sounding C4 1 ∷ sounding C4 1 ∷ []
 ev-repeat = refl
 ```
@@ -171,24 +173,51 @@ isYes : ∀ {A : Set} → Dec A → Bool
 isYes (yes _) = true
 isYes (no _)  = false
 
-legal-ok : isYes (legal? (attack C4 ∷ sustain C4 ∷ rest ∷ attack D4 ∷ [])) ≡ true
+legal-ok : isYes (Evo.legal? tempered (attack C4 ∷ sustain C4 ∷ rest ∷ attack D4 ∷ [])) ≡ true
 legal-ok = refl
 
-legal-orphan : isYes (legal? (rest ∷ sustain C4 ∷ [])) ≡ false
+legal-orphan : isYes (Evo.legal? tempered (rest ∷ sustain C4 ∷ [])) ≡ false
 legal-orphan = refl
 
-legal-mismatch : isYes (legal? (attack C4 ∷ sustain D4 ∷ [])) ≡ false
+legal-mismatch : isYes (Evo.legal? tempered (attack C4 ∷ sustain D4 ∷ [])) ≡ false
 legal-mismatch = refl
 
 isJust : ∀ {A : Set} → Maybe A → Bool
 isJust (just _) = true
 isJust nothing  = false
 
-beatPiece-ok : isJust (beatPiece? 4 (attack C4 ∷ sustain C4 ∷ rest ∷ [])) ≡ true
+beatPiece-ok : isJust (Evo.beatPiece? tempered 4 (attack C4 ∷ sustain C4 ∷ rest ∷ [])) ≡ true
 beatPiece-ok = refl
 
-beatPiece-bad : isJust (beatPiece? 4 (rest ∷ sustain C4 ∷ [])) ≡ false
+beatPiece-bad : isJust (Evo.beatPiece? tempered 4 (rest ∷ sustain C4 ∷ [])) ≡ false
 beatPiece-bad = refl
+```
+
+## Two equalities on pitch
+
+C♯ and D♭ are the same pitch in the tempered setoid and different in the
+spelling setoid. A tie from one to the other is legal only in the first,
+and the event interpretation merges them only in the first.
+
+```agda
+tie-tempered : isYes (Evo.legal? tempered (attack C♯4 ∷ sustain D♭4 ∷ [])) ≡ true
+tie-tempered = refl
+
+tie-spelling : isYes (Evo.legal? spelling (attack C♯4 ∷ sustain D♭4 ∷ [])) ≡ false
+tie-spelling = refl
+
+ev-enharmonic-tempered :
+  toEvents tempered (attack C♯4 ∷ sustain D♭4 ∷ []) ≡ sounding C♯4 2 ∷ []
+ev-enharmonic-tempered = refl
+
+ev-enharmonic-spelling :
+  toEvents spelling (attack C♯4 ∷ sustain D♭4 ∷ [])
+  ≡ sounding C♯4 1 ∷ sounding D♭4 1 ∷ []
+ev-enharmonic-spelling = refl
+
+-- MIDI sees both spellings as the same key.
+midi-enharmonic : Maybe.map toℕ (midiNote C♯4) ≡ Maybe.map toℕ (midiNote D♭4)
+midi-enharmonic = refl
 ```
 
 ## Relative DSL agrees with the beat DSL

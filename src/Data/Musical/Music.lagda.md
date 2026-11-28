@@ -29,15 +29,8 @@ open import Data.Musical.Pitch.Interval using (Diff; diff; Δ; pitchToℤ)
 open import Data.Musical.Time using (TimeCat)
 open import Data.Musical.Piece using (Piece)
 
-data Sound : Set where
-  rest    : Sound
-  attack  : Pitch → Sound
-  sustain : Pitch → Sound
-
-soundPitch : Sound → Maybe Pitch
-soundPitch rest        = nothing
-soundPitch (attack p)  = just p
-soundPitch (sustain p) = just p
+open import Data.Musical.Sound public
+  using (Snd; Sound; rest; attack; sustain; soundPitch)
 
 private
   add-cancelˡ : ∀ m {d₁ d₂} → m + d₁ ≡ m + d₂ → d₁ ≡ d₂

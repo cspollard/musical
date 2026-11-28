@@ -38,7 +38,11 @@ open import Data.Musical.Time using (BeatTime; SubBeatTime)
 open import Data.Musical.Piece using (Piece)
 open import Data.Musical.Music using (Sound; SoundInterval)
 open import Data.Musical.Polyphony using (PolyMusic; splitVoices)
+open import Data.Musical.Pitch.Equality using (tempered; spelling; spelling⊑tempered)
 open import Data.Musical.Events using (Event; sounding; resting; toEvents)
+import Data.Musical.Evolution as Evo
+import Data.Musical.Evolution.Change as Change
+open import Categories.Functor using (_∘F_)
 open import Data.Musical.Sample
 
 ------------------------------------------------------------------------
@@ -85,7 +89,7 @@ private
   voiceTracks : ℕ → ℕ → List (List Sound) → Maybe (List Track)
   voiceTracks _ _ []        = just []
   voiceTracks v t (s ∷ ss) =
-    eventsToTrack (channel v) t 0 (toEvents s) >>= λ trk →
+    eventsToTrack (channel v) t 0 (toEvents tempered s) >>= λ trk →
     voiceTracks (suc v) t ss >>= λ trks →
     just (tempoHeader v trk ∷ trks)
 
@@ -116,6 +120,24 @@ soundPieceToMidi m n ppqn p =
 renderSoundMIDI :
   ∀ m n {zero} → ℕ → Piece (BeatTime n) (SoundInterval zero) → Maybe (List Byte)
 renderSoundMIDI m n ppqn p = soundPieceToMidi m n ppqn p >>= λ f → just (encodeMidi f)
+
+------------------------------------------------------------------------
+-- Legal (articulation-checked) pieces
+------------------------------------------------------------------------
+
+-- MIDI needs the *tempered* notion of "same pitch": a tie from C♯ to D♭
+-- is a single MIDI note.
+evolutionPieceToMidi :
+  ∀ m n → ℕ → Piece (BeatTime n) (Evo.Evolution tempered) → Maybe MidiFile
+evolutionPieceToMidi m n ppqn p =
+  streamsToMidi ppqn 1 (sampleBeats m n (takeMeasures m p) ∷ [])
+
+-- A spelled piece reaches MIDI through the change-of-equality functor.
+spelledPieceToMidi :
+  ∀ m n → ℕ → Piece (BeatTime n) (Evo.Evolution spelling) → Maybe MidiFile
+spelledPieceToMidi m n ppqn p =
+  evolutionPieceToMidi m n ppqn
+    (Change.change spelling tempered spelling⊑tempered ∘F p)
 
 ------------------------------------------------------------------------
 -- Monophonic, `s` time steps per beat (`s` must divide `ppqn`)

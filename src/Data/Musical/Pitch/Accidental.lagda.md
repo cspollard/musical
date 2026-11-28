@@ -8,7 +8,8 @@ module Data.Musical.Pitch.Accidental where
 
 open import Level using (Level; Lift; lift; lower)
 open import Data.Empty using (⊥)
-open import Relation.Binary using (Rel; Setoid; IsEquivalence)
+open import Relation.Binary using (Rel; Setoid; IsEquivalence; Decidable)
+open import Relation.Nullary using (yes; no)
 
 private
   variable
@@ -68,4 +69,16 @@ module _ (S : Setoid c r) where
     ; _≈_           = _≈_ _≈C_
     ; isEquivalence = isEquivalence
     }
+
+-- Decidability lifts from the underlying note type.
+dec : {A : Set c} {_≈A_ : Rel A r} → Decidable _≈A_ → Decidable (_≈_ _≈A_)
+dec _≟_ (natural x) (natural y) = x ≟ y
+dec _≟_ (flat    x) (flat    y) = x ≟ y
+dec _≟_ (sharp   x) (sharp   y) = x ≟ y
+dec _≟_ (natural _) (flat    _) = no lower
+dec _≟_ (natural _) (sharp   _) = no lower
+dec _≟_ (flat    _) (natural _) = no lower
+dec _≟_ (flat    _) (sharp   _) = no lower
+dec _≟_ (sharp   _) (natural _) = no lower
+dec _≟_ (sharp   _) (flat    _) = no lower
 ```

@@ -11,8 +11,8 @@ Interpretation of a stream:
 
 - `attack p` always starts a new note.
 - `sustain q` extends the preceding note only if that note has the same
-  sounding pitch (compared by semitone number, so enharmonic spellings
-  count as the same pitch). A `sustain` that continues nothing (after a
+  sounding pitch, as judged by the `PitchEq` argument of `toEvents`
+  (tempered: C♯ and D♭ continue one another; spelling: they do not). A `sustain` that continues nothing (after a
   rest, at the start of the stream, or with a different pitch) starts a
   new note rather than being dropped.
 - Runs of `rest` are merged into a single rest.
@@ -22,13 +22,12 @@ module Data.Musical.Events where
 
 open import Data.Bool using (Bool; true; false; if_then_else_)
 open import Data.Nat using (ℕ; zero; suc; _+_; _∸_; _<ᵇ_; _≡ᵇ_)
-open import Data.Integer using (_≟_)
 open import Data.List using (List; []; _∷_; _++_; map; foldr; reverse)
 open import Data.Product using (_×_; _,_)
 open import Relation.Nullary.Decidable using (does)
 
 open import Data.Musical.Pitch using (Pitch)
-open import Data.Musical.Pitch.Interval using (semitones)
+open import Data.Musical.Pitch.Equality using (PitchEq)
 open import Data.Musical.Music using (Sound; rest; attack; sustain)
 
 data Event : Set where
@@ -54,21 +53,22 @@ private
   flush (quiet k)  = resting k ∷ []
   flush (held p k) = sounding p k ∷ []
 
-  go : Cursor → List Sound → List Event
-  go c []              = flush c
-  go c (rest ∷ xs)     with c
-  ... | quiet k = go (quiet (suc k)) xs
-  ... | _       = flush c ++ go (quiet 1) xs
-  go c (attack p ∷ xs) = flush c ++ go (held p 1) xs
-  go c (sustain q ∷ xs) with c
+  go : PitchEq → Cursor → List Sound → List Event
+  go E c []              = flush c
+  go E c (rest ∷ xs)     with c
+  ... | quiet k = go E (quiet (suc k)) xs
+  ... | _       = flush c ++ go E (quiet 1) xs
+  go E c (attack p ∷ xs) = flush c ++ go E (held p 1) xs
+  go E c (sustain q ∷ xs) with c
   ... | held p k =
-        if does (semitones p ≟ semitones q)
-        then go (held p (suc k)) xs
-        else sounding p k ∷ go (held q 1) xs
-  ... | _ = flush c ++ go (held q 1) xs
+        if does (PitchEq._≟_ E p q)
+        then go E (held p (suc k)) xs
+        else sounding p k ∷ go E (held q 1) xs
+  ... | _ = flush c ++ go E (held q 1) xs
 
-toEvents : List Sound → List Event
-toEvents = go idle
+-- `E` decides when a `sustain` continues the preceding note.
+toEvents : PitchEq → List Sound → List Event
+toEvents E = go E idle
 ```
 
 ## Cutting into bars

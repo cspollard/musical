@@ -19,7 +19,10 @@ import Data.Musical.Pointwise
 import Data.Musical.Music
 import Data.Musical.Polyphony
 import Data.Musical.Events
+import Data.Musical.Sound
+import Data.Musical.Pitch.Equality
 import Data.Musical.Evolution
+import Data.Musical.Evolution.Change
 import Data.Musical.Sample
 import Data.Musical.DSL.Beat
 import Data.Musical.DSL.SubBeat

@@ -7,9 +7,10 @@ for an arbitrary note type `A`, together with its induced `Setoid` structure.
 module Data.Musical.Pitch.Octave where
 
 open import Level using (Level; Lift; lift; lower; _⊔_)
-open import Data.Integer using (ℤ)
+open import Data.Integer using (ℤ; _≟_)
+open import Relation.Nullary.Decidable using (map′; _×-dec_)
 open import Data.Product using (_×_; _,_; proj₁; proj₂)
-open import Relation.Binary using (Rel; Setoid; IsEquivalence)
+open import Relation.Binary using (Rel; Setoid; IsEquivalence; Decidable)
 open import Relation.Binary.PropositionalEquality as ≡ using (_≡_)
 
 private
@@ -57,4 +58,8 @@ module _ (S : Setoid c r) where
     ; _≈_           = _≈_ _≈C_
     ; isEquivalence = isEquivalence
     }
+
+-- Decidability lifts from the underlying note type.
+dec : {A : Set c} {_≈A_ : Rel A r} → Decidable _≈A_ → Decidable (_≈_ _≈A_)
+dec _≈?_ (octave n x) (octave m y) = map′ (λ (p , q) → p , q) (λ x → x) (map′ lift lower (n ≟ m) ×-dec (x ≈? y))
 ```

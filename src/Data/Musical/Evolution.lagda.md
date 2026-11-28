@@ -1,35 +1,43 @@
 # Evolution: a category whose morphisms are legal histories
 
-In `SoundInterval`, any two sounds are connected by a unique morphism, so
-every function from time to `Sound` is automatically a functor and the
-functor laws say nothing. This module gives `Sound` a category in which
-morphisms record **how** one state evolves into another, and where
-functoriality is a genuine constraint.
+In a thin category of sounds, any two sounds are connected by a unique
+morphism, so every function from time to `Sound` is automatically a
+functor and the functor laws say nothing. This module gives `Sound` a
+category in which morphisms record **how** one state evolves into
+another, and where functoriality is a genuine constraint.
+
+The module is parametrised by a `PitchEq` (see
+`Data.Musical.Pitch.Equality`): the notion of "same pitch" used to decide
+when a note may be sustained. `Evolution spelling` forbids a tie from
+C♯ to D♭; `Evolution tempered` allows it. `Data.Musical.Evolution.Change`
+shows that `E ⊑ F` induces a functor `Evolution E → Evolution F`.
 
 - `Step x y` says that `y` may immediately follow `x` in a stream of
   sounds. Anything may be followed by a rest or by a fresh attack, but a
-  `sustain q` may only follow an `attack p` or `sustain p` of the same
-  sounding pitch (same semitone number, as in `Data.Musical.Events`).
+  `sustain q` may only follow an `attack p` or `sustain p` with `p ≈ q`.
 - `Evolution` is the **free category** on this graph (agda-categories'
   `PathCategory`): a morphism `x ⇒ y` is a path of legal steps, that is,
   the whole history from `x` to `y`.
-- A `Piece Time Evolution` is therefore a stream together with a legality
-  witness: `streamPiece` builds one from `f : ℕ → Sound` and a proof that
-  each consecutive pair is a `Step`. A stream with an orphan sustain has
-  no such piece. `legal?` decides legality of finite streams.
-- `forget` is a functor `Evolution → SoundInterval zero` back to the
-  lossy interval category, so every `Evolution` piece also gives a
-  `SoundInterval` piece (`mapMusic forget`) that the exporters accept.
+- Between two given sounds there is at most one *kind* of step (the
+  endpoints determine the constructor), so equality of edges is
+  proof-irrelevant in the `≈`-witnesses; equality of morphisms is then
+  "same length, step by step". Paths of different length are never
+  identified.
+- A `Piece Time Evolution` is a stream together with a legality witness:
+  `streamPiece` builds one from `f : ℕ → Sound` and a proof that each
+  consecutive pair is a `Step`. A stream with an orphan sustain has no
+  such piece. `legal?` decides legality of finite streams.
 
 ```agda
-module Data.Musical.Evolution where
+open import Data.Musical.Pitch.Equality using (PitchEq)
+
+module Data.Musical.Evolution (E : PitchEq) where
 
 open import Level using (0ℓ)
 open import Data.Unit using (⊤; tt)
 open import Data.Empty using (⊥-elim)
 open import Data.Nat using (ℕ; zero; suc; _≤_; z≤n; s≤s)
 open import Data.Nat.Properties using (≤-refl; m≤n⇒m≤1+n; 1+n≰n; ≡-irrelevant)
-open import Data.Integer using (_≟_)
 open import Data.List using (List; []; _∷_)
 open import Data.Maybe using (Maybe; just; nothing)
 open import Relation.Nullary using (Dec; yes; no)
@@ -42,15 +50,13 @@ open import Relation.Binary.Construct.Closure.ReflexiveTransitive.Properties
   using (◅◅-assoc)
 
 open import Categories.Category using (Category)
-open import Categories.Functor using (Functor)
 open import Data.Quiver using (Quiver)
 
-open import Data.Musical.Pitch.Interval using (semitones)
 open import Data.Musical.Time using (TimeCat; BeatTime; BeatPoset; beatIdx; beatIdx-mono)
 open import Data.Musical.Piece using (Piece)
-open import Data.Musical.Music
-  using (Sound; rest; attack; sustain; soundPitch; SoundInterval;
-         transition; MaybeId; MaybeComp; Maybe≈-all; Maybe≈-refl)
+open import Data.Musical.Sound using (Sound; rest; attack; sustain)
+
+open PitchEq E using (_≈_; _≟_)
 
 ------------------------------------------------------------------------
 -- Legal single steps
@@ -59,17 +65,17 @@ open import Data.Musical.Music
 data Step : Sound → Sound → Set where
   toRest      : ∀ {x} → Step x rest
   toAttack    : ∀ {x} q → Step x (attack q)
-  holdAttack  : ∀ {p q} → semitones p ≡ semitones q → Step (attack p)  (sustain q)
-  holdSustain : ∀ {p q} → semitones p ≡ semitones q → Step (sustain p) (sustain q)
+  holdAttack  : ∀ {p q} → p ≈ q → Step (attack p)  (sustain q)
+  holdSustain : ∀ {p q} → p ≈ q → Step (sustain p) (sustain q)
 
 step? : ∀ x y → Dec (Step x y)
 step? x rest        = yes toRest
 step? x (attack q)  = yes (toAttack q)
 step? rest        (sustain q) = no λ ()
-step? (attack p)  (sustain q) with semitones p ≟ semitones q
+step? (attack p)  (sustain q) with p ≟ q
 ... | yes eq = yes (holdAttack eq)
 ... | no ¬eq = no λ { (holdAttack eq) → ¬eq eq }
-step? (sustain p) (sustain q) with semitones p ≟ semitones q
+step? (sustain p) (sustain q) with p ≟ q
 ... | yes eq = yes (holdSustain eq)
 ... | no ¬eq = no λ { (holdSustain eq) → ¬eq eq }
 
@@ -216,23 +222,4 @@ beatPiece? : ∀ n (xs : List Sound) → Maybe (Piece (BeatTime n) Evolution)
 beatPiece? n xs with legal? xs
 ... | yes l = just (beatPiece n xs l)
 ... | no _  = nothing
-
-------------------------------------------------------------------------
--- Forgetting the history
-------------------------------------------------------------------------
-
--- Every legal history determines the (unique) interval between its ends.
-forget : ∀ {ref} → Functor Evolution (SoundInterval ref)
-forget {ref} = record
-  { F₀           = λ x → x
-  ; F₁           = λ {x} {y} _ → transition ref (soundPitch x) (soundPitch y)
-  ; identity     = λ {x} →
-      Maybe≈-all (transition ref (soundPitch x) (soundPitch x))
-                 (MaybeId {ref} {soundPitch x})
-  ; homomorphism = λ {x} {y} {z} →
-      Maybe≈-all (transition ref (soundPitch x) (soundPitch z))
-                 (MaybeComp (transition ref (soundPitch y) (soundPitch z))
-                            (transition ref (soundPitch x) (soundPitch y)))
-  ; F-resp-≈     = λ {x} {y} _ → Maybe≈-refl {ref} {soundPitch x} {soundPitch y}
-  }
 ```

@@ -31,7 +31,7 @@ open import Categories.Category.SubCategory using (FullSubCategory)
 
 open import Data.Musical.Pitch as Pitch using (Pitch)
 open import Data.Musical.Pitch.Solfege as Solfege
-  using (Solfege; Do; Re; Mi; Fa; Sol; La; Ti; do≈; re≈; mi≈; fa≈; sol≈; la≈; ti≈)
+  using (Solfege; Do; Re; Mi; Fa; Sol; La; Ti)
 open import Data.Musical.Pitch.Octave as Octave using (octave)
 open import Data.Musical.Pitch.Accidental as Accidental
   using (Accidental; natural; flat; sharp)
@@ -80,13 +80,7 @@ solfegeSemitones La  = + 9
 solfegeSemitones Ti  = + 11
 
 solfegeSemitones-cong : ∀ {x y} → x Solfege.≈ y → solfegeSemitones x ≡ solfegeSemitones y
-solfegeSemitones-cong do≈  = refl
-solfegeSemitones-cong re≈  = refl
-solfegeSemitones-cong mi≈  = refl
-solfegeSemitones-cong fa≈  = refl
-solfegeSemitones-cong sol≈ = refl
-solfegeSemitones-cong la≈  = refl
-solfegeSemitones-cong ti≈  = refl
+solfegeSemitones-cong = cong solfegeSemitones
 
 accidentalNoteSemitones : Accidental Solfege → ℤ
 accidentalNoteSemitones (natural s) = solfegeSemitones s

@@ -51,7 +51,9 @@ open import Data.Musical.Time using (BeatTime; SubBeatTime)
 open import Data.Musical.Piece using (Piece)
 open import Data.Musical.Music using (Sound; SoundInterval)
 open import Data.Musical.Polyphony using (PolyMusic; splitVoices)
+open import Data.Musical.Pitch.Equality using (spelling)
 open import Data.Musical.Events
+import Data.Musical.Evolution as Evo
 open import Data.Musical.Sample
 
 private
@@ -184,7 +186,7 @@ private
 
   partXML : ℕ → ℕ → ℕ → List Sound → XMLM A
   partXML beats s v stream =
-    let bars = splitBars (beats * s) (toEvents stream)
+    let bars = splitBars (beats * s) (toEvents spelling stream)
     in element "part" (("id" , partId v) ∷ [])
          (map (λ { (i , cells) → measureXML beats s i cells })
               (zip (upTo (length bars)) bars))
@@ -216,6 +218,21 @@ soundPieceToMusicXML m n p =
 renderSoundMusicXML :
   ∀ m n {zero} → Piece (BeatTime n) (SoundInterval zero) → String
 renderSoundMusicXML m n p = renderXML (soundPieceToMusicXML m n p)
+
+------------------------------------------------------------------------
+-- Legal (articulation-checked) pieces
+------------------------------------------------------------------------
+
+-- Notation needs the *spelling* equality: a tie joins only notes written
+-- identically, so C♯ → D♭ is two notes, not one.
+evolutionPieceToMusicXML :
+  ∀ m n → Piece (BeatTime n) (Evo.Evolution spelling) → XMLDoc
+evolutionPieceToMusicXML m n p =
+  streamsToMusicXML n 1 (sampleBeats m n (takeMeasures m p) ∷ [])
+
+renderEvolutionMusicXML :
+  ∀ m n → Piece (BeatTime n) (Evo.Evolution spelling) → String
+renderEvolutionMusicXML m n p = renderXML (evolutionPieceToMusicXML m n p)
 
 ------------------------------------------------------------------------
 -- Monophonic, `s` time steps per beat
