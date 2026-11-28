@@ -32,6 +32,7 @@ open import Relation.Nullary using (Dec; yes; no)
 open import Data.Musical.Export.MIDI using (midiNote)
 open import Data.Musical.Examples.MaryHadALittleLamb
   using (maryMidiHex; maryDuetMidiHex; maryMusicXML; maryFromRelative; marySoundPiece)
+open import Data.Musical.Transpose using (transposeP; transposeSound; transposeP-+)
 open import Data.Musical.Sample using (sampleBeats; takeMeasures)
 ```
 
@@ -229,6 +230,29 @@ import Data.Musical.DSL.Beat as B
 -- either equality, including across enharmonic neighbours.
 dsl-ok : isJust (B.toBeatEvolution? spelling 4 (B.♩₃ (B.c 4) B.▻ B.c♯ 4 B.▻ B.d♭ 4)) ≡ true
 dsl-ok = refl
+```
+
+## Transposition
+
+```agda
+-- Up a major second, and down a perfect fifth then up a perfect fifth.
+transpose-C4 : transposeP (+ 2) C4 ≡ D4
+transpose-C4 = refl
+
+-- Transposition canonicalises spelling: by 0, D♭ becomes C♯. They are
+-- equal only as tempered pitches.
+transpose-zero-respells : transposeP (+ 0) D♭4 ≡ C♯4
+transpose-zero-respells = refl
+
+-- It is an action of ℤ, on the nose.
+transpose-action : transposeP (+ 3) (transposeP (+ 4) C4) ≡ transposeP (+ 7) C4
+transpose-action = transposeP-+ (+ 4) (+ 3) C4
+
+-- Legality survives transposition: a transposed tie is still a tie.
+transpose-tie :
+  isYes (Evo.legal? spelling
+    (Data.List.map (transposeSound (+ 5)) (attack C♯4 ∷ sustain C♯4 ∷ []))) ≡ true
+transpose-tie = refl
 ```
 
 ## Relative DSL agrees with the beat DSL

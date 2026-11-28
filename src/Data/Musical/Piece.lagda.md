@@ -21,7 +21,8 @@ open import Level using (Level; _⊔_)
 open import Categories.Category using (Category)
 open import Categories.Category.Construction.Functors using (Functors)
 open import Categories.Functor using (Functor; _∘F_)
-open import Categories.NaturalTransformation using (NaturalTransformation; _∘ˡ_; _∘ʳ_)
+open import Categories.NaturalTransformation using (NaturalTransformation; ntHelper; _∘ˡ_; _∘ʳ_)
+open import Categories.NaturalTransformation.NaturalIsomorphism using (NaturalIsomorphism; niHelper)
 
 private
   variable
@@ -77,5 +78,35 @@ precompose {Music = Music} τ = record
   ; identity     = Category.Equiv.refl Music
   ; homomorphism = Category.Equiv.refl Music
   ; F-resp-≈     = λ eq → eq
+  }
+
+------------------------------------------------------------------------
+-- Post- and pre-composition commute
+------------------------------------------------------------------------
+
+-- Changing the music (e.g. transposing) and changing the time axis (e.g.
+-- restricting to a finite grid) commute, naturally in the piece.
+postcompose-precompose :
+  {Time′ : Category s₁ s₂ s₃}
+  {Time : Category t₁ t₂ t₃}
+  {Music₁ : Category m₁ m₂ m₃}
+  {Music₂ : Category n₁ n₂ n₃} →
+  (F : Functor Music₁ Music₂) (τ : Functor Time′ Time) →
+  NaturalIsomorphism
+    (postcompose {Time = Time′} F ∘F precompose {Music = Music₁} τ)
+    (precompose {Music = Music₂} τ ∘F postcompose {Time = Time} F)
+postcompose-precompose {Time′ = Time′} {Music₂ = Music₂} F τ = niHelper record
+  { η       = λ X → ntHelper {F = F ∘F (X ∘F τ)} {G = (F ∘F X) ∘F τ}
+      (record { η = λ _ → Category.id Music₂ ; commute = λ _ → Category.Equiv.trans Music₂ (Category.identityˡ Music₂)
+                          (Category.Equiv.sym Music₂ (Category.identityʳ Music₂)) })
+  ; η⁻¹     = λ X → ntHelper {F = (F ∘F X) ∘F τ} {G = F ∘F (X ∘F τ)}
+      (record { η = λ _ → Category.id Music₂ ; commute = λ _ → Category.Equiv.trans Music₂ (Category.identityˡ Music₂)
+                          (Category.Equiv.sym Music₂ (Category.identityʳ Music₂)) })
+  ; commute = λ _ → Category.Equiv.trans Music₂ (Category.identityˡ Music₂)
+                      (Category.Equiv.sym Music₂ (Category.identityʳ Music₂))
+  ; iso     = λ _ → record
+      { isoˡ = Category.identity² Music₂
+      ; isoʳ = Category.identity² Music₂
+      }
   }
 ```

@@ -42,9 +42,15 @@ ambition:
 
 Work that would make the categorical structure carry weight:
 
-1. **Transposition as a natural transformation.** Prove that transposing
-   commutes with time reindexing and with export, and that transposition
-   by `a` then `b` is transposition by `a + b` (an action of `ℤ`).
+1. **Transposition.** *(Done: `Data.Musical.Transpose`.)* `transposeP n`
+   re-spells by semitone number, so it is an action of `ℤ` on the nose
+   (`transposeP-+`) but the unit law holds only in the tempered setoid
+   (`transposeP 0` turns D♭ into C♯). For any `E ⊑ tempered` it is an
+   endofunctor `transposeEvo` of `Evolution E` (legal histories stay
+   legal), it commutes with time reindexing as a natural isomorphism
+   (`transpose-reindex`, from the general `postcompose-precompose`), and
+   it distributes over voice concatenation. Remaining: the action law as
+   a natural isomorphism of functors, and compatibility with export.
 2. **Non-trivial morphisms in `Music`.** *(Started.)* `Data.Musical.Evolution`
    defines `Evolution`, the free category on the quiver of legal
    articulation steps (`toRest`, `toAttack`, `holdAttack`, `holdSustain`;
@@ -85,6 +91,7 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
 | `Data.Musical.Pitch.Equality` | `PitchEq`: the `spelling` and `tempered` setoids on `Pitch` and the refinement `spelling ⊑ tempered` |
+| `Data.Musical.Transpose` | Transposition: canonical spelling, `ℤ`-action, endofunctor of `Evolution`, naturality in time |
 | `Data.Musical.Sound` | `Snd A` and `Sound`; lifting a setoid on `A` to `Snd A` |
 | `Data.Musical.Evolution` | `Evolution` path category of articulation steps; legal streams as functors `BeatTime n → Evolution` |
 | `Data.Musical.Events` | Interpretation of `Sound` streams as timed events; bar splitting and ties |
