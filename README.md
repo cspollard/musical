@@ -59,7 +59,7 @@ Work that would make the categorical structure carry weight:
    (`Data.Musical.Evolution.Change`). MIDI export is typed on `tempered`,
    MusicXML on `spelling`. Morphism equality is "same length, step by
    step"; paths of different length are never identified. Remaining: sub-beat
-   grids, a DSL that produces legal streams by construction, and
+   grids, the DSL hook `toBeatEvolution?` (Beat DSL phrases are legal by construction; other DSLs still to do), and
    re-articulation (attack of the same pitch) as a distinct step.
 3. **Time as a real structure.** Time-scaling and meter changes as
    functors between time categories, with proofs of how they act on

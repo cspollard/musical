@@ -220,6 +220,17 @@ midi-enharmonic : Maybe.map toℕ (midiNote C♯4) ≡ Maybe.map toℕ (midiNote
 midi-enharmonic = refl
 ```
 
+## Beat DSL evolution hook
+
+```agda
+import Data.Musical.DSL.Beat as B
+
+-- Phrases compile to attack-then-sustain runs, so they are legal under
+-- either equality, including across enharmonic neighbours.
+dsl-ok : isJust (B.toBeatEvolution? spelling 4 (B.♩₃ (B.c 4) B.▻ B.c♯ 4 B.▻ B.d♭ 4)) ≡ true
+dsl-ok = refl
+```
+
 ## Relative DSL agrees with the beat DSL
 
 The relative-semitone transcription of Mary produces exactly the same

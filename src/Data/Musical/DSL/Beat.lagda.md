@@ -22,6 +22,8 @@ open import Data.Musical.Pitch.Solfege using (Solfege; Do; Re; Mi; Fa; Sol; La; 
 open import Data.Musical.Pitch.Accidental using (Accidental; natural; flat; sharp)
 open import Data.Musical.Time using (TimeCat; BeatPoset; BeatTime; beatIdx)
 open import Data.Musical.Piece using (Piece)
+open import Data.Musical.Pitch.Equality using (PitchEq)
+import Data.Musical.Evolution as Evo
 open import Data.Musical.Music using (Sound; attack; sustain; soundPitch; SoundInterval; fromPosetSoundMap) renaming (rest to soundRest)
 
 ------------------------------------------------------------------------
@@ -150,4 +152,15 @@ toBeatSoundPiece :
   Phrase →
   Piece (BeatTime n) (SoundInterval ref)
 toBeatSoundPiece n = toSoundPiece {P = BeatPoset n} (beatIdx n)
+
+------------------------------------------------------------------------
+-- Evolution pieces
+------------------------------------------------------------------------
+
+-- A phrase gives a piece of `Evolution E` exactly when its sound stream
+-- is legal under `E` (no orphan sustain; no hold across a pitch change
+-- that `E` distinguishes). Otherwise `nothing`.
+toBeatEvolution? :
+  (E : PitchEq) (n : ℕ) → Phrase → Maybe (Piece (BeatTime n) (Evo.Evolution E))
+toBeatEvolution? E n ph = Evo.beatPiece? E n (toSoundList ph)
 ```
