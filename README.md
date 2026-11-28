@@ -1,0 +1,110 @@
+# musical
+
+A music library in Agda whose guiding idea is that **music is a functor**.
+
+A `Piece` is a functor `Time ⟶ Music`:
+
+- `Time` is a category (today: a thin category from a poset such as
+  `ℕ × Fin n`, i.e. bars and beats; see `Data.Musical.Time`);
+- `Music` is a category whose objects are musical states (a pitch, a
+  rest, a chord) and whose morphisms are the ways one state can lead to
+  another (pitch intervals; see `Data.Musical.Pitch.Interval` and
+  `Data.Musical.Music`);
+- structure on pieces comes from structure on those categories:
+  transposition is post-composition with a functor
+  (`mapMusic`), re-timing is pre-composition (`reindexTime`), and
+  polyphony is the monoidal structure of `Music` applied pointwise
+  (`Data.Musical.Polyphony`).
+
+## Direction
+
+The project is meant to be a **categorical model of music**, not just a
+score toolchain. Importing and exporting scores (MusicXML, MIDI) exists
+to make the model tangible, but the library is judged by how much musical
+structure is captured by categorical structure, and by what can be
+*proved* about it.
+
+### Where it stands (honest assessment)
+
+The scaffolding exists, but the categories are still thinner than the
+ambition:
+
+- Morphisms between pitches are determined by their endpoints
+  (`Diff m n` has a single inhabitant), so every function from time to
+  `Sound` is automatically a functor. `Piece` is, for now, a function
+  from time points to sounds with extra bureaucracy.
+- `PolyMusic` is `List Sound` with all hom-sets trivial, so its monoidal
+  axioms hold by `tt`.
+- The `SoundInterval` category cannot distinguish `attack p` from
+  `sustain p`; articulation lives outside the categorical layer.
+
+### Roadmap
+
+Work that would make the categorical structure carry weight:
+
+1. **Transposition as a natural transformation.** Prove that transposing
+   commutes with time reindexing and with export, and that transposition
+   by `a` then `b` is transposition by `a + b` (an action of `ℤ`).
+2. **Non-trivial morphisms in `Music`.** Make hom-sets record *how* a
+   state evolves (held, re-articulated, tied), so that functoriality of a
+   `Piece` is a real constraint rather than free. Articulation should be
+   visible to the category.
+3. **Time as a real structure.** Time-scaling and meter changes as
+   functors between time categories, with proofs of how they act on
+   pieces; bar/beat/sub-beat grids related by embeddings.
+4. **A proper monoidal structure for voices** with voice identity (so
+   `∥` is not position-sensitive) and non-trivial homs, with symmetry
+   where appropriate.
+5. **Correctness theorems for export.** Finish the MIDI codec round trip
+   (`decodeMidi (encodeMidi m) ≡ just m`), then show that export
+   respects the categorical operations above.
+6. **Harmony and tonality** (`Diatonic`, scales, keys) as additional
+   categories or functors out of pitch.
+
+## Layout
+
+| Module | Purpose |
+| --- | --- |
+| `Data.Musical.Pitch.*` | Pitches (solfège, accidentals, octaves) and the interval categories `ℤ-Cat`, `PitchInterval` |
+| `Data.Musical.Time` | Time categories (`BeatTime`, `SubBeatTime`) |
+| `Data.Musical.Piece` | `Piece = Functor Time Music`, `mapMusic`, `reindexTime` |
+| `Data.Musical.Music` | `MaybePitchInterval`, `SoundInterval`, `Sound` (rest / attack / sustain) |
+| `Data.Musical.Polyphony` | Pointwise parallel composition, `PolyMusic` |
+| `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
+| `Data.Musical.Events` | Interpretation of `Sound` streams as timed events; bar splitting and ties |
+| `Data.Musical.Sample` | Finite grids and sampling of pieces for export |
+| `Data.Musical.Export.{MIDI,MusicXML}` | Exporters |
+| `Data.MIDI.{AST,Codec}` | Typed MIDI AST and binary encoder |
+| `Data.Musical.Examples.*` | Worked examples (Mary Had a Little Lamb) |
+| `Data.Musical.Tests` | Unit tests, checked by the type checker |
+
+Everything is checked with `--safe --without-K` (set in `musical.agda-lib`).
+
+## Exporter semantics
+
+Both exporters share one interpretation of a `Sound` stream
+(`Data.Musical.Events`): `attack` starts a note, `sustain` extends the
+previous note of the same sounding pitch, and a `sustain` that continues
+nothing starts a new note. MusicXML output cuts notes at barlines and
+ties them, and splits odd durations into notatable values. MIDI export
+returns `nothing` (rather than a silently altered file) for pitches
+outside 0–127, an invalid division, or a sub-beat count that does not
+divide `ppqn`.
+
+Limitations: `∥` identifies voices by position (see
+`Data.Musical.Polyphony`); the MIDI codec is encode-only; MusicXML note
+types are approximate for subdivisions that do not map onto standard note
+values.
+
+## Building
+
+Tested with Agda 2.7.0.1, agda-stdlib v2.3 and agda-categories v0.3.0.
+The XML printer comes from the `parsnip` submodule, whose remote is an
+SSH URL (`git@github.com:cspollard/parsnip.git`), so cloning needs access
+to it:
+
+```sh
+git submodule update --init
+make check      # type-check everything, including the unit tests
+make examples   # regenerate mary*.musicxml and mary*.mid (needs GHC and xxd)
+```

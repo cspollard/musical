@@ -5,3 +5,4 @@ include:
 depend:
   standard-library
   agda-categories
+flags: --safe --without-K

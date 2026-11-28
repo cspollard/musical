@@ -1,0 +1,8 @@
+name: musical-app
+include:
+  .
+  ../src
+  ../parsnip/src
+depend:
+  standard-library
+  agda-categories

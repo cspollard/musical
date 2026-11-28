@@ -26,4 +26,10 @@ BeatPoset n = ×-poset ℕ.≤-poset (Fin.≤-poset n)
 
 BeatTime : ℕ → Category 0ℓ 0ℓ 0ℓ
 BeatTime n = TimeCat (BeatPoset n)
+
+SubBeatPoset : ℕ → ℕ → Poset 0ℓ 0ℓ 0ℓ
+SubBeatPoset n s = ×-poset ℕ.≤-poset (×-poset (Fin.≤-poset n) (Fin.≤-poset s))
+
+SubBeatTime : ℕ → ℕ → Category 0ℓ 0ℓ 0ℓ
+SubBeatTime n s = TimeCat (SubBeatPoset n s)
 ```

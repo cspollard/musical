@@ -1,11 +1,19 @@
 # MIDI Encoder and Decoder
 
-Binary encoder and structural decoder for Standard MIDI Files (`MidiFile`)
-over `List Byte`.
+Binary encoder for Standard MIDI Files (`MidiFile`) into `List Byte`,
+plus decoders for the fixed-width integers and variable-length
+quantities (VLQs) that it uses.
 
-TODO: Complete `decodeMidi` (event/track/header decoding) and prove the
-MIDI round-trip / `RightInverse` theorem (`decodeMidi (encodeMidi m) ≡ just m`,
-along with `decodeVLQ (encodeVLQ n) ≡ just (n , [])`).
+Status: only the encoder is complete. There is no `decodeMidi` for whole
+files and no round-trip theorem yet. As a partial check, the encoder is
+tested against the examples in the Standard MIDI File specification (see
+`Data.Musical.Tests`), including `decodeVLQ (encodeVLQ n)` on those
+values. Proving `decodeVLQ (encodeVLQ n) ≡ just (n , [])` in general, and
+then `decodeMidi (encodeMidi m) ≡ just m`, remain future work.
+
+Fixed-width encoders truncate their argument modulo the width (`mod256`);
+callers (see `Data.Musical.Export.MIDI`) are responsible for supplying
+values that fit.
 
 ```agda
 module Data.MIDI.Codec where

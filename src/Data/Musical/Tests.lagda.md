@@ -1,0 +1,159 @@
+# Tests
+
+Checked by the type checker: each `refl` below is a unit test that is
+evaluated when this module is loaded. Run `make check` (or load the
+module) to execute them.
+
+```agda
+module Data.Musical.Tests where
+
+open import Data.Bool using (true; false)
+open import Data.Integer using (+_)
+import Data.List
+open import Data.List using (List; []; _∷_)
+open import Data.Maybe using (Maybe; just; nothing)
+import Data.Maybe as Maybe
+open import Data.Nat using (ℕ)
+open import Data.Fin using (toℕ)
+open import Data.Product using (_,_)
+open import Data.String using (String)
+import Data.String as String
+open import Relation.Binary.PropositionalEquality using (_≡_; refl)
+
+open import Data.MIDI.Codec using (encodeVLQ; decodeVLQ; bytesToHex)
+open import Data.Musical.Pitch using (Pitch; pitch)
+open import Data.Musical.Pitch.Solfege using (Do; Re)
+open import Data.Musical.Pitch.Accidental using (natural; sharp; flat)
+open import Data.Musical.Music using (Sound; rest; attack; sustain)
+open import Data.Musical.Events
+open import Data.Musical.Export.MIDI using (midiNote)
+open import Data.Musical.Examples.MaryHadALittleLamb
+  using (maryMidiHex; maryDuetMidiHex; maryMusicXML)
+```
+
+## MIDI variable-length quantities
+
+The encoder agrees with the examples in the Standard MIDI Files
+specification, and the decoder inverts it on them.
+
+```agda
+vlq : ℕ → String
+vlq n = bytesToHex (encodeVLQ n)
+
+vlq-0        : vlq 0         ≡ "00"
+vlq-0        = refl
+vlq-0x40     : vlq 64        ≡ "40"
+vlq-0x40     = refl
+vlq-0x7F     : vlq 127       ≡ "7f"
+vlq-0x7F     = refl
+vlq-0x80     : vlq 128       ≡ "8100"
+vlq-0x80     = refl
+vlq-0x2000   : vlq 8192      ≡ "c000"
+vlq-0x2000   = refl
+vlq-0x3FFF   : vlq 16383     ≡ "ff7f"
+vlq-0x3FFF   = refl
+vlq-0x4000   : vlq 16384     ≡ "818000"
+vlq-0x4000   = refl
+vlq-0x1FFFFF : vlq 2097151   ≡ "ffff7f"
+vlq-0x1FFFFF = refl
+vlq-0x200000 : vlq 2097152   ≡ "81808000"
+vlq-0x200000 = refl
+vlq-max      : vlq 268435455 ≡ "ffffff7f"
+vlq-max      = refl
+
+rt-0    : decodeVLQ (encodeVLQ 0)         ≡ just (0 , [])
+rt-0    = refl
+rt-128  : decodeVLQ (encodeVLQ 128)       ≡ just (128 , [])
+rt-128  = refl
+rt-480  : decodeVLQ (encodeVLQ 480)       ≡ just (480 , [])
+rt-480  = refl
+rt-big  : decodeVLQ (encodeVLQ 268435455) ≡ just (268435455 , [])
+rt-big  = refl
+```
+
+## Pitches
+
+```agda
+C4 C♯4 D4 C10 : Pitch
+C4  = pitch Do (+ 4)  natural
+C♯4 = pitch Do (+ 4)  sharp
+D4  = pitch Re (+ 4)  natural
+C10 = pitch Do (+ 10) natural
+
+midi-C4 : Maybe.map toℕ (midiNote C4) ≡ just 60
+midi-C4 = refl
+
+-- Out-of-range pitches are rejected rather than clamped.
+midi-out-of-range : Maybe.map toℕ (midiNote C10) ≡ nothing
+midi-out-of-range = refl
+```
+
+## Event interpretation
+
+```agda
+-- An attack followed by sustains is one note; trailing rests merge.
+ev-basic :
+  toEvents (attack C4 ∷ sustain C4 ∷ sustain C4 ∷ rest ∷ rest ∷ [])
+  ≡ sounding C4 3 ∷ resting 2 ∷ []
+ev-basic = refl
+
+-- A sustain with nothing to continue starts a note instead of vanishing.
+ev-orphan-sustain :
+  toEvents (sustain C4 ∷ sustain C4 ∷ [])
+  ≡ sounding C4 2 ∷ []
+ev-orphan-sustain = refl
+
+ev-sustain-after-rest :
+  toEvents (rest ∷ sustain C4 ∷ [])
+  ≡ resting 1 ∷ sounding C4 1 ∷ []
+ev-sustain-after-rest = refl
+
+-- A sustain of a different pitch starts a new note.
+ev-pitch-change :
+  toEvents (attack C4 ∷ sustain D4 ∷ [])
+  ≡ sounding C4 1 ∷ sounding D4 1 ∷ []
+ev-pitch-change = refl
+
+-- Repeated attacks are separate notes.
+ev-repeat :
+  toEvents (attack C4 ∷ attack C4 ∷ [])
+  ≡ sounding C4 1 ∷ sounding C4 1 ∷ []
+ev-repeat = refl
+```
+
+## Barlines and ties
+
+```agda
+-- A 6-step note in 4-step bars is split and tied across the barline.
+bars-tie :
+  splitBars 4 (sounding C4 6 ∷ resting 2 ∷ [])
+  ≡ ( cell (sounding C4 4) false true ∷ [] )
+  ∷ ( cell (sounding C4 2) true false ∷ cell (resting 2) false false ∷ [] )
+  ∷ []
+bars-tie = refl
+
+-- A note spanning several bars is tied through the middle ones.
+bars-long :
+  splitBars 2 (sounding C4 5 ∷ [])
+  ≡ ( cell (sounding C4 2) false true ∷ [] )
+  ∷ ( cell (sounding C4 2) true  true ∷ [] )
+  ∷ ( cell (sounding C4 1) true  false ∷ [] )
+  ∷ []
+bars-long = refl
+```
+
+## Whole-file checks
+
+The melody exports to a Format 0 file (one track) and the duet to a
+Format 1 file with two tracks, both at 480 ticks per beat (`01e0`).
+
+```agda
+header : Maybe String → Maybe String
+header = Maybe.map (λ str → String.fromList (Data.List.take 28 (String.toList str)))
+
+mary-header : header maryMidiHex ≡ just "4d546864000000060000000101e0"
+mary-header = refl
+
+duet-header : header maryDuetMidiHex ≡ just "4d546864000000060001000201e0"
+duet-header = refl
+```
