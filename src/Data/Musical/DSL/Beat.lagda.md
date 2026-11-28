@@ -20,9 +20,9 @@ open import Relation.Binary using (Poset)
 open import Data.Musical.Pitch using (Pitch; pitch)
 open import Data.Musical.Pitch.Solfege using (Solfege; Do; Re; Mi; Fa; Sol; La; Ti)
 open import Data.Musical.Pitch.Accidental using (Accidental; natural; flat; sharp)
-open import Data.Musical.Time using (TimeCat; BeatPoset; BeatTime)
+open import Data.Musical.Time using (TimeCat; BeatPoset; BeatTime; beatIdx)
 open import Data.Musical.Piece using (Piece)
-open import Data.Musical.Music using (MaybePitchInterval; fromPosetMap; Sound; attack; sustain; soundPitch; SoundInterval; fromPosetSoundMap) renaming (rest to soundRest)
+open import Data.Musical.Music using (Sound; attack; sustain; soundPitch; SoundInterval; fromPosetSoundMap) renaming (rest to soundRest)
 
 ------------------------------------------------------------------------
 -- Unicode accidental constructors
@@ -137,14 +137,6 @@ lookupSound []       _       = soundRest
 lookupSound (x ∷ _)  zero    = x
 lookupSound (_ ∷ xs) (suc n) = lookupSound xs n
 
-toList : Phrase → List (Maybe Pitch)
-toList = Data.List.map soundPitch ∘ toSoundList
-
-lookupBeat : List (Maybe Pitch) → ℕ → Maybe Pitch
-lookupBeat []       _       = nothing
-lookupBeat (x ∷ _)  zero    = x
-lookupBeat (_ ∷ xs) (suc n) = lookupBeat xs n
-
 toSoundPiece :
   ∀ {o ℓ₁ ℓ₂} {P : Poset o ℓ₁ ℓ₂} →
   (Poset.Carrier P → ℕ) →
@@ -153,26 +145,9 @@ toSoundPiece :
   Piece (TimeCat P) (SoundInterval ref)
 toSoundPiece {P = P} idx ref ph = fromPosetSoundMap {P = P} ref (lookupSound (toSoundList ph) ∘ idx)
 
-toPiece :
-  ∀ {o ℓ₁ ℓ₂} {P : Poset o ℓ₁ ℓ₂} →
-  (Poset.Carrier P → ℕ) →
-  (ref : Pitch) →
-  Phrase →
-  Piece (TimeCat P) (MaybePitchInterval ref)
-toPiece {P = P} idx ref ph = fromPosetMap {P = P} ref (lookupBeat (toList ph) ∘ idx)
-
-beatIndex : (n : ℕ) → ℕ × Fin n → ℕ
-beatIndex n (m , j) = m * n + toℕ j
-
 toBeatSoundPiece :
   (n : ℕ) (ref : Pitch) →
   Phrase →
   Piece (BeatTime n) (SoundInterval ref)
-toBeatSoundPiece n = toSoundPiece {P = BeatPoset n} (beatIndex n)
-
-toBeatPiece :
-  (n : ℕ) (ref : Pitch) →
-  Phrase →
-  Piece (BeatTime n) (MaybePitchInterval ref)
-toBeatPiece n = toPiece {P = BeatPoset n} (beatIndex n)
+toBeatSoundPiece n = toSoundPiece {P = BeatPoset n} (beatIdx n)
 ```

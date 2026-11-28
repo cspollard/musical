@@ -30,7 +30,8 @@ open import Data.Musical.Evolution using (legal?; beatPiece?; Legal)
 open import Relation.Nullary using (Dec; yes; no)
 open import Data.Musical.Export.MIDI using (midiNote)
 open import Data.Musical.Examples.MaryHadALittleLamb
-  using (maryMidiHex; maryDuetMidiHex; maryMusicXML)
+  using (maryMidiHex; maryDuetMidiHex; maryMusicXML; maryFromRelative; marySoundPiece)
+open import Data.Musical.Sample using (sampleBeats; takeMeasures)
 ```
 
 ## MIDI variable-length quantities
@@ -188,4 +189,16 @@ beatPiece-ok = refl
 
 beatPiece-bad : isJust (beatPiece? 4 (rest ∷ sustain C4 ∷ [])) ≡ false
 beatPiece-bad = refl
+```
+
+## Relative DSL agrees with the beat DSL
+
+The relative-semitone transcription of Mary produces exactly the same
+sampled sounds as the absolute one.
+
+```agda
+relative-agrees :
+  sampleBeats 8 4 (takeMeasures 8 maryFromRelative)
+  ≡ sampleBeats 8 4 (takeMeasures 8 marySoundPiece)
+relative-agrees = refl
 ```

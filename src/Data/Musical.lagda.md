@@ -15,6 +15,7 @@ import Data.Musical.Pitch.Octave
 import Data.Musical.Pitch.Solfege
 import Data.Musical.Time
 import Data.Musical.Piece
+import Data.Musical.Pointwise
 import Data.Musical.Music
 import Data.Musical.Polyphony
 import Data.Musical.Events

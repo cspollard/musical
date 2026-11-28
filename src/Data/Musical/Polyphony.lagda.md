@@ -38,7 +38,8 @@ open import Categories.Functor.Bifunctor using (Bifunctor)
 open import Categories.Morphism using (_≅_)
 
 open import Data.Musical.Pitch using (Pitch)
-open import Data.Musical.Piece using (Piece; mapMusic)
+open import Data.Musical.Piece using (Piece; Pieces; mapMusic)
+import Data.Musical.Pointwise as Pointwise
 open import Data.Musical.Music using (Sound; rest; SoundInterval)
 
 ------------------------------------------------------------------------
@@ -49,41 +50,21 @@ private
   variable
     t₁ t₂ t₃ m₁ m₂ m₃ : Level
 
-⟨_,_⟩F :
-  {C : Category t₁ t₂ t₃}
-  {D : Category m₁ m₂ m₃}
-  {E : Category m₁ m₂ m₃} →
-  Functor C D → Functor C E → Functor C (Product D E)
-⟨ F , G ⟩F = record
-  { F₀           = λ x → F.₀ x , G.₀ x
-  ; F₁           = λ f → F.₁ f , G.₁ f
-  ; identity     = F.identity , G.identity
-  ; homomorphism = F.homomorphism , G.homomorphism
-  ; F-resp-≈     = λ eq → F.F-resp-≈ eq , G.F-resp-≈ eq
-  }
-  where
-    module F = Functor F
-    module G = Functor G
-
+-- Both are instances of the pointwise monoidal structure on the functor
+-- category `Pieces Time Music` (see `Data.Musical.Pointwise`).
 parallel :
   {Time : Category t₁ t₂ t₃}
   {Music : Category m₁ m₂ m₃} →
   Monoidal Music →
   Piece Time Music → Piece Time Music → Piece Time Music
-parallel M p q = Monoidal.⊗ M ∘F ⟨ p , q ⟩F
+parallel {Time = Time} M = Pointwise._⊗ᴾ_ Time M
 
 silence :
   {Time : Category t₁ t₂ t₃}
   {Music : Category m₁ m₂ m₃} →
   Monoidal Music →
   Piece Time Music
-silence {Music = Music} M = record
-  { F₀           = λ _ → Monoidal.unit M
-  ; F₁           = λ _ → Category.id Music
-  ; identity     = Category.Equiv.refl Music
-  ; homomorphism = Category.Equiv.sym Music (Category.identity² Music)
-  ; F-resp-≈     = λ _ → Category.Equiv.refl Music
-  }
+silence {Time = Time} M = Pointwise.unitᴾ Time M
 
 ------------------------------------------------------------------------
 -- PolyMusic: List Sound as a Monoidal category
@@ -193,4 +174,8 @@ _∥_ :
   {Time : Category t₁ t₂ t₃} →
   Piece Time PolyMusic → Piece Time PolyMusic → Piece Time PolyMusic
 _∥_ = parallel polyMonoidal
+
+-- Pieces of polyphonic music form a monoidal category under `_∥_`.
+polyPieces : (Time : Category t₁ t₂ t₃) → Monoidal (Pieces Time PolyMusic)
+polyPieces Time = Pointwise.pieceMonoidal Time polyMonoidal
 ```

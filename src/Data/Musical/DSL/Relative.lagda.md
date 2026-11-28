@@ -5,9 +5,10 @@ down (`↘ k`), or stays (`─`) by a number of semitones relative to the
 previous pitch.
 
 Categorically, a `RelPhrase` generates a stream of relative `ℤ-Cat`
-offsets (`List (Maybe ℤ)`). Anchoring at a `base : Pitch` with a
+offsets (`List Art`). Anchoring at a `base : Pitch` with a
 chromatic spelling section `ℤ → Pitch` lifts it into
-`Piece (TimeCat P) (MaybePitchInterval base)`.
+`Piece (TimeCat P) (SoundInterval base)`, with each step an `attack`
+and each held note an `attack` followed by `sustain`s.
 
 ```agda
 module Data.Musical.DSL.Relative where
@@ -28,9 +29,11 @@ open import Data.Musical.Pitch.Solfege using (Solfege; Do; Re; Mi; Fa; Sol; La; 
 open import Data.Musical.Pitch.Octave using (octave)
 open import Data.Musical.Pitch.Accidental using (Accidental; natural; flat; sharp)
 open import Data.Musical.Pitch.Interval using (semitones)
-open import Data.Musical.Time using (TimeCat; BeatPoset; BeatTime)
+open import Data.Musical.Time using (TimeCat; BeatPoset; BeatTime; beatIdx)
 open import Data.Musical.Piece using (Piece)
-open import Data.Musical.Music using (MaybePitchInterval; fromPosetMap)
+open import Data.Musical.Music using (Sound; rest; attack; sustain; SoundInterval; fromPosetSoundMap)
+open import Data.Musical.DSL.Beat using (lookupSound)
+import Data.List
 
 ------------------------------------------------------------------------
 -- Relative Phrase AST
@@ -126,12 +129,23 @@ flatSpell  = spellWith pcFlat
 -- Compilation to relative semitone streams and Pieces
 ------------------------------------------------------------------------
 
-runRel : ℤ → RelPhrase → List (Maybe ℤ) × ℤ
+-- Articulated relative stream: offsets from the base, in semitones.
+data Art : Set where
+  restA   : Art
+  attackA : ℤ → Art
+  sustA   : ℤ → Art
+
+-- A note of `k` beats: an attack followed by sustains.
+holdArt : ℕ → ℤ → List Art
+holdArt zero    _ = []
+holdArt (suc k) d = attackA d ∷ replicate k (sustA d)
+
+runRel : ℤ → RelPhrase → List Art × ℤ
 runRel cur empty            = [] , cur
-runRel cur (step d)         = let next = cur + d in (just next ∷ []) , next
-runRel cur (hold k d)       = let next = cur + d in replicate k (just next) , next
-runRel cur rest             = (nothing ∷ []) , cur
-runRel cur (rests k)        = replicate k nothing , cur
+runRel cur (step d)         = let next = cur + d in (attackA next ∷ []) , next
+runRel cur (hold k d)       = let next = cur + d in holdArt k next , next
+runRel cur rest             = (restA ∷ []) , cur
+runRel cur (rests k)        = replicate k restA , cur
 runRel cur (p ▻ q)          =
   let (xs , cur′) = runRel cur p
       (ys , cur″) = runRel cur′ q
@@ -142,13 +156,13 @@ runRel cur (repeat (suc k) p) =
       (ys , cur″) = runRel cur′ (repeat k p)
   in (xs ++ ys) , cur″
 
-toRelList : RelPhrase → List (Maybe ℤ)
+toRelList : RelPhrase → List Art
 toRelList = proj₁ ∘ runRel (+ 0)
 
-lookupBeat : List (Maybe ℤ) → ℕ → Maybe ℤ
-lookupBeat []       _       = nothing
-lookupBeat (x ∷ _)  zero    = x
-lookupBeat (_ ∷ xs) (suc n) = lookupBeat xs n
+realise : (ℤ → Pitch) → Pitch → Art → Sound
+realise spell base restA        = rest
+realise spell base (attackA d)  = attack  (spell (semitones base + d))
+realise spell base (sustA d)    = sustain (spell (semitones base + d))
 
 toPieceWith :
   ∀ {o ℓ₁ ℓ₂} {P : Poset o ℓ₁ ℓ₂} →
@@ -156,18 +170,14 @@ toPieceWith :
   (Poset.Carrier P → ℕ) →
   (base : Pitch) →
   RelPhrase →
-  Piece (TimeCat P) (MaybePitchInterval base)
+  Piece (TimeCat P) (SoundInterval base)
 toPieceWith {P = P} spell idx base ph =
-  let baseSemi = semitones base
-      stream   = lookupBeat (toRelList ph) ∘ idx
-  in fromPosetMap {P = P} base (mapMaybe (λ d → spell (baseSemi + d)) ∘ stream)
-
-beatIndex : (n : ℕ) → ℕ × Fin n → ℕ
-beatIndex n (m , j) = m * n ℕ.+ toℕ j
+  fromPosetSoundMap {P = P} base
+    (lookupSound (Data.List.map (realise spell base) (toRelList ph)) ∘ idx)
 
 toBeatPiece :
   (n : ℕ) (base : Pitch) →
   RelPhrase →
-  Piece (BeatTime n) (MaybePitchInterval base)
-toBeatPiece n = toPieceWith {P = BeatPoset n} sharpSpell (beatIndex n)
+  Piece (BeatTime n) (SoundInterval base)
+toBeatPiece n = toPieceWith {P = BeatPoset n} sharpSpell (beatIdx n)
 ```

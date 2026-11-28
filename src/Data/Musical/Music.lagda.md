@@ -1,13 +1,14 @@
 # Musical States (Pitches and Rests)
 
-This module defines `MaybePitchInterval`, a category whose objects are
-`Maybe Pitch` (`just p` for a sounding pitch, `nothing` for a rest).
-Between two sounding pitches `just p` and `just q`, morphisms are
-`PitchInterval` differences; transitions involving rests (`nothing`) are
-uniquely inhabited.
+This module defines `Sound` (`rest`, `attack p`, `sustain p`) and
+`SoundInterval`, the thin category on `Sound` whose morphisms between two
+sounding pitches are `Diff` intervals relative to a reference pitch;
+transitions involving rests are uniquely inhabited.
 
-It also provides `fromPosetMap`, which lifts any function out of a
-`Poset`'s carrier into a `Piece (TimeCat P) (MaybePitchInterval zero)`.
+`fromPosetSoundMap` lifts any function out of a `Poset`'s carrier into a
+`Piece (TimeCat P) (SoundInterval zero)`. Because hom-sets here are thin,
+this is automatically functorial. For a category in which functoriality
+is a real constraint, see `Data.Musical.Evolution`.
 
 ```agda
 module Data.Musical.Music where
@@ -100,47 +101,10 @@ Maybe≈-all {x = just _} {y = just _} f g = diff-unique f g
 Maybe≈-all {x = just _} {y = nothing} _ _ = tt
 Maybe≈-all {x = nothing}              _ _ = tt
 
-MaybePitchInterval : (zero : Pitch) → Category 0ℓ 0ℓ 0ℓ
-MaybePitchInterval zero = record
-  { Obj       = Maybe Pitch
-  ; _⇒_       = MaybeHom zero
-  ; _≈_       = λ {x} {y} → Maybe≈ {zero} {x} {y}
-  ; id        = λ {x} → MaybeId {zero} {x}
-  ; _∘_       = λ {x} {y} {z} → MaybeComp {zero} {x} {y} {z}
-  ; assoc     = λ {a} {b} {c} {d} {f} {g} {h} →
-      Maybe≈-all (MaybeComp (MaybeComp h g) f) (MaybeComp h (MaybeComp g f))
-  ; sym-assoc = λ {a} {b} {c} {d} {f} {g} {h} →
-      Maybe≈-all (MaybeComp h (MaybeComp g f)) (MaybeComp (MaybeComp h g) f)
-  ; identityˡ = λ {a} {b} {f} → Maybe≈-all (MaybeComp MaybeId f) f
-  ; identityʳ = λ {a} {b} {f} → Maybe≈-all (MaybeComp f MaybeId) f
-  ; identity² = λ {A} → Maybe≈-all (MaybeComp (MaybeId {zero} {A}) (MaybeId {zero} {A})) (MaybeId {zero} {A})
-  ; equiv     = record
-      { refl  = Maybe≈-refl
-      ; sym   = Maybe≈-sym
-      ; trans = Maybe≈-trans
-      }
-  ; ∘-resp-≈  = λ {a} {b} {c} {f} {h} {g} {i} _ _ →
-      Maybe≈-all (MaybeComp f g) (MaybeComp h i)
-  }
-
 transition : (zero : Pitch) (x y : Maybe Pitch) → MaybeHom zero x y
 transition zero (just p) (just q) = mkDiff (pitchToℤ zero p) (pitchToℤ zero q)
 transition zero (just _) nothing  = tt
 transition zero nothing  _        = tt
-
-fromPosetMap :
-  ∀ {o ℓ₁ ℓ₂} {P : Poset o ℓ₁ ℓ₂} (zero : Pitch) →
-  (Poset.Carrier P → Maybe Pitch) →
-  Piece (TimeCat P) (MaybePitchInterval zero)
-fromPosetMap zero f = record
-  { F₀           = f
-  ; F₁           = λ {x} {y} _ → transition zero (f x) (f y)
-  ; identity     = λ {x} → Maybe≈-all (transition zero (f x) (f x)) (MaybeId {zero} {f x})
-  ; homomorphism = λ {x} {y} {z} →
-      Maybe≈-all (transition zero (f x) (f z))
-                 (MaybeComp (transition zero (f y) (f z)) (transition zero (f x) (f y)))
-  ; F-resp-≈     = λ {x} {y} _ → Maybe≈-refl {zero} {f x} {f y}
-  }
 
 ------------------------------------------------------------------------
 -- Articulation-aware SoundInterval

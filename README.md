@@ -74,9 +74,10 @@ Work that would make the categorical structure carry weight:
 | --- | --- |
 | `Data.Musical.Pitch.*` | Pitches (solfège, accidentals, octaves) and the interval categories `ℤ-Cat`, `PitchInterval` |
 | `Data.Musical.Time` | Time categories (`BeatTime`, `SubBeatTime`) |
-| `Data.Musical.Piece` | `Piece = Functor Time Music`, `mapMusic`, `reindexTime` |
-| `Data.Musical.Music` | `MaybePitchInterval`, `SoundInterval`, `Sound` (rest / attack / sustain) |
-| `Data.Musical.Polyphony` | Pointwise parallel composition, `PolyMusic` |
+| `Data.Musical.Piece` | `Pieces T M = [ T , M ]` (functor category), `Piece` objects, `postcompose`/`precompose` as functors between functor categories |
+| `Data.Musical.Pointwise` | Pointwise monoidal structure on `Pieces T M` from any `Monoidal M`: tensor bifunctor, unit, unitors, associator, coherence |
+| `Data.Musical.Music` | `Sound` (rest / attack / sustain) and the thin category `SoundInterval` |
+| `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
 | `Data.Musical.Evolution` | `Evolution` path category of articulation steps; legal streams as functors `BeatTime n → Evolution` |
 | `Data.Musical.Events` | Interpretation of `Sound` streams as timed events; bar splitting and ties |

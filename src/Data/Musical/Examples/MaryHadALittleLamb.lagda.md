@@ -19,7 +19,7 @@ open import Data.Musical.Pitch using (Pitch; pitch)
 open import Data.Musical.Pitch.Solfege using (Do; Mi)
 open import Data.Musical.Time using (BeatTime)
 open import Data.Musical.Piece using (Piece)
-open import Data.Musical.Music using (MaybePitchInterval; SoundInterval)
+open import Data.Musical.Music using (SoundInterval)
 open import Data.Musical.Polyphony using (PolyMusic; liftVoice; _∥_)
 import Data.Musical.DSL.Beat as Beat
 import Data.Musical.DSL.Relative as Rel
@@ -43,9 +43,6 @@ maryPhrase = let open Beat in phrases
   ∷ []
   )
 
-maryHadALittleLamb : Piece (BeatTime 4) (MaybePitchInterval C4)
-maryHadALittleLamb = Beat.toBeatPiece 4 C4 maryPhrase
-
 maryRelative : Rel.RelPhrase
 maryRelative = let open Rel in phrases
   ( ─    ∷ ↘ 2 ∷ ↘ 2 ∷ ↗ 2
@@ -59,7 +56,7 @@ maryRelative = let open Rel in phrases
   ∷ []
   )
 
-maryFromRelative : Piece (BeatTime 4) (MaybePitchInterval E4)
+maryFromRelative : Piece (BeatTime 4) (SoundInterval E4)
 maryFromRelative = Rel.toBeatPiece 4 E4 maryRelative
 
 marySoundPiece : Piece (BeatTime 4) (SoundInterval C4)
