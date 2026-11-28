@@ -26,6 +26,7 @@ import Data.Musical.Evolution.Change
 import Data.Musical.Transpose
 import Data.Musical.Sequence
 import Data.Musical.TimeMaps
+import Data.Musical.TimeAdjunction
 import Data.Musical.Articulation
 import Data.Musical.Articulation.Map
 import Data.Musical.Articulation.Stretch

@@ -102,6 +102,7 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Articulation.Evolution` | `articulate : Evolution E ⇒ Art`, so every stream piece becomes an `Art` piece |
 | `Data.Musical.Articulation.Sounds` | `lineSounds`: reads an `Art` piece back as a `Sound` stream (attacks from `hbegin`/`strike`, sustains from `hold`); `artPieceToMidi` / `artPieceToMusicXML` export through it |
 | `Data.Musical.TimeMaps` | Time functors: meters into the line of steps, scaling, delay |
+| `Data.Musical.TimeAdjunction` | `scale k ⊣ decimate k` and `advance d ⊣ shift d` as `Adjoint`s of `LineTime` endofunctors |
 | `Data.Musical.Sequence` | Sequential composition `cat` of legal streams: the join is an explicit obligation (`Join`, free for rests and attacks); unit, prefix/suffix and associativity laws; `catPiece` |
 | `Data.Musical.Transpose` | Transposition: canonical spelling, `ℤ`-action, endofunctor of `Evolution`, naturality in time |
 | `Data.Musical.Sound` | `Snd A` and `Sound`; lifting a setoid on `A` to `Snd A` |
