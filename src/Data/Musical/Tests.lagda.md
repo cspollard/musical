@@ -314,3 +314,31 @@ relative-agrees :
   ≡ sampleBeats 8 4 (takeMeasures 8 marySoundPiece)
 relative-agrees = refl
 ```
+
+## Articulation pieces
+
+A piece in `Art`, stretched by precomposition, exports as one held note:
+the collapsed steps are holds, not fresh attacks.
+
+```agda
+import Data.Musical.Articulation.Stretch as Stretch
+import Data.Musical.Articulation.Sounds as ArtSounds
+open import Data.Musical.Pitch.Equality using (PitchEq)
+open import Data.Musical.Export.MIDI using (artPieceToMidi)
+open import Data.Unit using (⊤; tt)
+
+private module St = Stretch (PitchEq.setoid tempered) C4
+
+art-sounds :
+  ArtSounds.lineSounds tempered 6 St.stretched
+  ≡ rest ∷ rest ∷ attack C4 ∷ sustain C4 ∷ sustain C4 ∷ sustain C4 ∷ []
+art-sounds = refl
+
+art-events :
+  toEvents tempered (ArtSounds.lineSounds tempered 6 St.stretched)
+  ≡ resting 2 ∷ sounding C4 4 ∷ []
+art-events = refl
+
+art-midi : Maybe.map (λ _ → tt) (artPieceToMidi 6 480 St.stretched) ≡ just tt
+art-midi = refl
+```

@@ -9,9 +9,11 @@ identity, i.e. a hold: the stretched piece has one onset and then holds,
 instead of re-striking the note each step as `Evolution` does.
 
 ```agda
-open import Relation.Binary.PropositionalEquality as ≡ using (_≡_; refl)
+open import Level using (0ℓ)
+open import Relation.Binary using (Setoid)
 
-module Data.Musical.Articulation.Stretch (A : Set) (p : A) where
+module Data.Musical.Articulation.Stretch
+  (S : Setoid 0ℓ 0ℓ) (p : Setoid.Carrier S) where
 
 open import Data.Maybe using (Maybe; just; nothing)
 open import Data.Nat using (ℕ; zero; suc; z≤n; s≤s; _≤_; _/_)
@@ -20,9 +22,9 @@ open import Data.Nat.Properties using (≤-trans; n≤1+n)
 open import Categories.Functor using (Functor; _∘F_)
 
 open import Data.Musical.TimeMaps using (LineTime; monoFunctor; LinePoset)
-open import Data.Musical.Articulation (≡.setoid A)
+open import Data.Musical.Articulation S
 
-onset₀ : ℕ → Maybe A
+onset₀ : ℕ → Maybe (Setoid.Carrier S)
 onset₀ zero    = nothing
 onset₀ (suc _) = just p
 
@@ -30,7 +32,7 @@ onset₀ (suc _) = just p
 onset₁ : ∀ {i j : ℕ} → i ≤ j → Hom (onset₀ i) (onset₀ j)
 onset₁ {zero}  {zero}  _ = hrest
 onset₁ {zero}  {suc j} _ = hbegin
-onset₁ {suc i} {suc j} _ = hold refl
+onset₁ {suc i} {suc j} _ = hold (Setoid.refl S)
 onset₁ {suc i} {zero}  ()
 
 onset-id : ∀ {i} (q : i ≤ i) → onset₁ q ≐ idH (onset₀ i)
@@ -82,9 +84,9 @@ stretch-0 = ≐rest
 stretch-1 : stretchStep 1 ≐ hbegin
 stretch-1 = ≐begin
 
-stretch-2 : stretchStep 2 ≐ hold refl
+stretch-2 : stretchStep 2 ≐ hold (Setoid.refl S)
 stretch-2 = ≐hold
 
-stretch-3 : stretchStep 3 ≐ hold refl
+stretch-3 : stretchStep 3 ≐ hold (Setoid.refl S)
 stretch-3 = ≐hold
 ```

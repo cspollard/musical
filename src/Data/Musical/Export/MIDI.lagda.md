@@ -42,6 +42,10 @@ open import Data.Musical.Pitch.Equality using (tempered; spelling; spelling⊑te
 open import Data.Musical.Events using (Event; sounding; resting; toEvents)
 import Data.Musical.Evolution as Evo
 import Data.Musical.Evolution.Change as Change
+open import Data.Musical.Pitch.Equality using (PitchEq)
+open import Data.Musical.TimeMaps using (LineTime)
+import Data.Musical.Articulation as Articulation
+import Data.Musical.Articulation.Sounds as ArtSounds
 open import Categories.Functor using (_∘F_)
 open import Data.Musical.Sample
 
@@ -138,6 +142,18 @@ spelledPieceToMidi :
 spelledPieceToMidi m n ppqn p =
   evolutionPieceToMidi m n ppqn
     (Change.change spelling tempered spelling⊑tempered ∘F p)
+
+------------------------------------------------------------------------
+-- Articulation pieces (`Art`), one step per beat
+------------------------------------------------------------------------
+
+-- The first `N` steps of a piece over the line of steps. Tempered
+-- equality: the holds are the ties.
+artPieceToMidi :
+  ℕ → ℕ →
+  Functor LineTime (Articulation.Art (PitchEq.setoid tempered)) → Maybe MidiFile
+artPieceToMidi N ppqn p =
+  streamsToMidi ppqn 1 (ArtSounds.lineSounds tempered N p ∷ [])
 
 ------------------------------------------------------------------------
 -- Monophonic, `s` time steps per beat (`s` must divide `ppqn`)

@@ -54,6 +54,11 @@ open import Data.Musical.Polyphony using (PolyMusic; splitVoices)
 open import Data.Musical.Pitch.Equality using (spelling)
 open import Data.Musical.Events
 import Data.Musical.Evolution as Evo
+open import Data.Musical.Pitch.Equality using (PitchEq)
+open import Data.Musical.TimeMaps using (LineTime)
+open import Categories.Functor using (Functor)
+import Data.Musical.Articulation as Articulation
+import Data.Musical.Articulation.Sounds as ArtSounds
 open import Data.Musical.Sample
 
 private
@@ -233,6 +238,22 @@ evolutionPieceToMusicXML m n p =
 renderEvolutionMusicXML :
   ∀ m n → Piece (BeatTime n) (Evo.Evolution spelling) → String
 renderEvolutionMusicXML m n p = renderXML (evolutionPieceToMusicXML m n p)
+
+------------------------------------------------------------------------
+-- Articulation pieces (`Art`), one step per beat
+------------------------------------------------------------------------
+
+-- The first `N` steps of a piece over the line, in bars of `n` beats.
+artPieceToMusicXML :
+  ℕ → ℕ →
+  Functor LineTime (Articulation.Art (PitchEq.setoid spelling)) → XMLDoc
+artPieceToMusicXML N n p =
+  streamsToMusicXML n 1 (ArtSounds.lineSounds spelling N p ∷ [])
+
+renderArtMusicXML :
+  ℕ → ℕ →
+  Functor LineTime (Articulation.Art (PitchEq.setoid spelling)) → String
+renderArtMusicXML N n p = renderXML (artPieceToMusicXML N n p)
 
 ------------------------------------------------------------------------
 -- Monophonic, `s` time steps per beat
