@@ -96,7 +96,10 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
 | `Data.Musical.Pitch.Equality` | `PitchEq`: the `spelling` and `tempered` setoids on `Pitch` and the refinement `spelling ⊑ tempered` |
-| `Data.Musical.Articulation` | Prototype: category `Art A` of states (rest / sounding) with articulation in the morphisms, so identity is a hold and stretching by precomposition keeps one note; `mapArt` for a change of equality |
+| `Data.Musical.Articulation` | Prototype: `Art S`, the category of states (rest / sounding a pitch of the setoid `S`) with articulation in the morphisms; identity is a hold |
+| `Data.Musical.Articulation.Map` | A map of setoids induces a functor `Art S → Art T` (e.g. along `spelling ⊑ tempered`) |
+| `Data.Musical.Articulation.Stretch` | Stretching by `⌊i/2⌋` keeps one onset and holds, instead of repeating attacks |
+| `Data.Musical.Articulation.Evolution` | `articulate : Evolution E ⇒ Art`, so every stream piece becomes an `Art` piece |
 | `Data.Musical.TimeMaps` | Time functors: meters into the line of steps, scaling, delay |
 | `Data.Musical.Sequence` | Sequential composition `cat` of legal streams: the join is an explicit obligation (`Join`, free for rests and attacks); unit, prefix/suffix and associativity laws; `catPiece` |
 | `Data.Musical.Transpose` | Transposition: canonical spelling, `ℤ`-action, endofunctor of `Evolution`, naturality in time |
