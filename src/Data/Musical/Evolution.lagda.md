@@ -52,8 +52,12 @@ open import Relation.Binary.Construct.Closure.ReflexiveTransitive.Properties
 open import Categories.Category using (Category)
 open import Data.Quiver using (Quiver)
 
-open import Data.Musical.Time using (TimeCat; BeatTime; BeatPoset; beatIdx; beatIdx-mono)
-open import Data.Musical.Piece using (Piece)
+open import Data.Musical.Time
+  using (TimeCat; BeatTime; BeatPoset; beatIdx; beatIdx-mono
+        ; SubBeatTime; SubBeatPoset; subBeatIdx; subBeatIdx-mono)
+open import Data.Musical.TimeMaps using (LinePoset; LineTime; beatToLine; subBeatToLine)
+open import Data.Musical.Piece using (Piece; reindexTime)
+open import Categories.Functor using (Functor)
 open import Data.Musical.Sound using (Sound; rest; attack; sustain)
 
 open PitchEq E using (_≈_; _≟_)
@@ -222,4 +226,36 @@ beatPiece? : ∀ n (xs : List Sound) → Maybe (Piece (BeatTime n) Evolution)
 beatPiece? n xs with legal? xs
 ... | yes l = just (beatPiece n xs l)
 ... | no _  = nothing
+
+-- The same on the sub-beat grid (`s` steps per beat).
+subBeatPiece :
+  ∀ n s (xs : List Sound) → Legal xs → Piece (SubBeatTime n s) Evolution
+subBeatPiece n s xs l =
+  streamPiece {P = SubBeatPoset n s} (subBeatIdx n s) (subBeatIdx-mono n s)
+    (at xs) (legal-step l)
+
+subBeatPiece? :
+  ∀ n s (xs : List Sound) → Maybe (Piece (SubBeatTime n s) Evolution)
+subBeatPiece? n s xs with legal? xs
+... | yes l = just (subBeatPiece n s xs l)
+... | no _  = nothing
+
+-- A piece over the line of steps; each meter hears it through its
+-- functor into the line (`Data.Musical.TimeMaps`).
+linePiece : (xs : List Sound) → Legal xs → Piece LineTime Evolution
+linePiece xs l = streamPiece {P = LinePoset} (λ i → i) (λ le → le) (at xs) (legal-step l)
+
+-- Beat and sub-beat pieces are line pieces reindexed along the meter.
+beatPiece-via-line :
+  ∀ n xs (l : Legal xs) x →
+  Functor.F₀ (beatPiece n xs l) x
+  ≡ Functor.F₀ (reindexTime (beatToLine n) (linePiece xs l)) x
+beatPiece-via-line n xs l x = refl
+
+subBeatPiece-via-line :
+  ∀ n s xs (l : Legal xs) x →
+  Functor.F₀ (subBeatPiece n s xs l) x
+  ≡ Functor.F₀ (reindexTime (subBeatToLine n s) (linePiece xs l)) x
+subBeatPiece-via-line n s xs l x = refl
 ```
+

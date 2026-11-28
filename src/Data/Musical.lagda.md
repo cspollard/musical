@@ -25,6 +25,7 @@ import Data.Musical.Evolution
 import Data.Musical.Evolution.Change
 import Data.Musical.Transpose
 import Data.Musical.Sequence
+import Data.Musical.TimeMaps
 import Data.Musical.Sample
 import Data.Musical.DSL.Beat
 import Data.Musical.DSL.SubBeat

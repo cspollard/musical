@@ -14,6 +14,7 @@ open import Data.List using (List; []; _∷_)
 open import Data.Maybe using (Maybe; just; nothing)
 import Data.Maybe as Maybe
 open import Data.Nat using (ℕ)
+import Data.Nat
 open import Data.Fin using (toℕ)
 open import Data.Product using (_,_)
 open import Data.String using (String)
@@ -34,6 +35,9 @@ open import Data.Musical.Examples.MaryHadALittleLamb
   using (maryMidiHex; maryDuetMidiHex; maryMusicXML; maryFromRelative; marySoundPiece)
 open import Data.Musical.Transpose using (transposeP; transposeSound; transposeP-+)
 import Data.Musical.Sequence as Seq
+open import Data.Musical.Time using (subBeatIdx; beatIdx)
+open import Data.Fin using (Fin)
+import Data.Fin as Fin
 open import Data.Musical.Sample using (sampleBeats; takeMeasures)
 ```
 
@@ -280,6 +284,23 @@ seq-list :
   isYes (Evo.legal? tempered (attack C4 ∷ sustain C4 ∷ attack D4 ∷ sustain D4 ∷ []))
   ≡ true
 seq-list = refl
+```
+
+## Changes of time
+
+The sub-beat grid now indexes monotonically into the line of steps, so
+sub-beat pieces can be legal `Evolution` pieces too.
+
+```agda
+-- Measure 1, beat 2, step 1 with 4 beats of 3 steps: 1*12 + 2*3 + 1.
+subIdx : subBeatIdx 4 3 (1 , (Fin.fromℕ< {2} {4} (Data.Nat.s≤s (Data.Nat.s≤s (Data.Nat.s≤s Data.Nat.z≤n))) , Fin.fromℕ< {1} {3} (Data.Nat.s≤s (Data.Nat.s≤s Data.Nat.z≤n)))) ≡ 19
+subIdx = refl
+
+subBeat-ok : isJust (Evo.subBeatPiece? tempered 4 3 (attack C4 ∷ sustain C4 ∷ rest ∷ [])) ≡ true
+subBeat-ok = refl
+
+subBeat-bad : isJust (Evo.subBeatPiece? tempered 4 3 (rest ∷ sustain C4 ∷ [])) ≡ false
+subBeat-bad = refl
 ```
 
 ## Relative DSL agrees with the beat DSL

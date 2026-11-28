@@ -64,22 +64,24 @@ Work that would make the categorical structure carry weight:
    functor `Evolution spelling → Evolution tempered`
    (`Data.Musical.Evolution.Change`). MIDI export is typed on `tempered`,
    MusicXML on `spelling`. Morphism equality is "same length, step by
-   step"; paths of different length are never identified. Remaining: sub-beat
-   grids, the DSL hook `toBeatEvolution?` (Beat DSL phrases are legal by construction; other DSLs still to do), and
+   step"; paths of different length are never identified. Remaining: the DSL hook `toBeatEvolution?` (Beat DSL phrases are legal by construction; other DSLs still to do), and
    re-articulation (attack of the same pitch) as a distinct step.
 3. **Sequential composition.** *(Done: `Data.Musical.Sequence`.)* `cat L p q`
    plays `p` for `L` steps and then `q`; unlike parallel composition it
    needs a legal join, so the obligation is part of its type.
-4. **Time as a real structure.** Time-scaling and meter changes as
-   functors between time categories, with proofs of how they act on
-   pieces; bar/beat/sub-beat grids related by embeddings.
-4. **A proper monoidal structure for voices** with voice identity (so
+4. **Time as a real structure.** *(Started: `Data.Musical.TimeMaps`.)*
+   Meters (`beatToLine`, `subBeatToLine`), scaling and delay are functors
+   between time categories; pieces over the line of steps are heard in
+   any meter by `precompose`, and sub-beat grids now support `Evolution`
+   pieces. Remaining: meter changes mid-piece, non-integral scaling,
+   relating bar grids to each other.
+5. **A proper monoidal structure for voices** with voice identity (so
    `∥` is not position-sensitive) and non-trivial homs, with symmetry
    where appropriate.
-5. **Correctness theorems for export.** Finish the MIDI codec round trip
+6. **Correctness theorems for export.** Finish the MIDI codec round trip
    (`decodeMidi (encodeMidi m) ≡ just m`), then show that export
    respects the categorical operations above.
-6. **Harmony and tonality** (`Diatonic`, scales, keys) as additional
+7. **Harmony and tonality** (`Diatonic`, scales, keys) as additional
    categories or functors out of pitch.
 
 ## Layout
@@ -94,6 +96,7 @@ Work that would make the categorical structure carry weight:
 | `Data.Musical.Polyphony` | `PolyMusic`; `_∥_` is the pointwise tensor, and `polyPieces` is the monoidal category of polyphonic pieces |
 | `Data.Musical.DSL.*` | Melody DSLs (beat, sub-beat, relative semitones) |
 | `Data.Musical.Pitch.Equality` | `PitchEq`: the `spelling` and `tempered` setoids on `Pitch` and the refinement `spelling ⊑ tempered` |
+| `Data.Musical.TimeMaps` | Time functors: meters into the line of steps, scaling, delay |
 | `Data.Musical.Sequence` | Sequential composition `cat` of legal streams: the join is an explicit obligation (`Join`, free for rests and attacks); unit, prefix/suffix and associativity laws; `catPiece` |
 | `Data.Musical.Transpose` | Transposition: canonical spelling, `ℤ`-action, endofunctor of `Evolution`, naturality in time |
 | `Data.Musical.Sound` | `Snd A` and `Sound`; lifting a setoid on `A` to `Snd A` |
@@ -118,8 +121,7 @@ returns `nothing` (rather than a silently altered file) for pitches
 outside 0–127, an invalid division, or a sub-beat count that does not
 divide `ppqn`.
 
-Limitations: sub-beat grids have no `Evolution` support yet (they still
-export via `SoundInterval`); `∥` identifies voices by position (see
+Limitations: sub-beat `Evolution` pieces exist but are not yet wired into the exporters; `∥` identifies voices by position (see
 `Data.Musical.Polyphony`); the MIDI codec is encode-only; MusicXML note
 types are approximate for subdivisions that do not map onto standard note
 values.
