@@ -33,6 +33,8 @@ open import Relation.Nullary using (Dec; yes; no)
 open import Data.Musical.Export.MIDI using (midiNote)
 open import Data.Musical.Examples.MaryHadALittleLamb
   using (maryMidiHex; maryDuetMidiHex; maryMusicXML; maryFromRelative; marySoundPiece)
+open import Data.Musical.Examples.PeterAndTheWolf
+  using (peterMidiHex)
 open import Data.Musical.Transpose using (transposeP; transposeSound; transposeP-+)
 import Data.Musical.Sequence as Seq
 open import Data.Musical.Time using (subBeatIdx; beatIdx)
@@ -167,6 +169,9 @@ mary-header = refl
 
 duet-header : header maryDuetMidiHex ≡ just "4d546864000000060001000201e0"
 duet-header = refl
+
+peter-header : header peterMidiHex ≡ just "4d546864000000060000000101e0"
+peter-header = refl
 ```
 
 ## Evolution (articulation as morphisms)

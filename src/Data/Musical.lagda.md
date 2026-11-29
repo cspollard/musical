@@ -39,5 +39,6 @@ import Data.Musical.DSL.Relative
 import Data.Musical.Export.MIDI
 import Data.Musical.Export.MusicXML
 import Data.Musical.Examples.MaryHadALittleLamb
+import Data.Musical.Examples.PeterAndTheWolf
 import Data.Musical.Tests
 ```

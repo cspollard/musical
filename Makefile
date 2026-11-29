@@ -1,5 +1,5 @@
 # `make check`    type-check the whole library, including the unit tests
-# `make examples` regenerate mary*.musicxml and mary*.mid (needs GHC and xxd)
+# `make examples` regenerate mary*.musicxml, mary*.mid, peter.musicxml, peter.mid (needs GHC and xxd)
 
 AGDA ?= agda
 
@@ -10,9 +10,10 @@ check:
 
 examples: build/Main
 	cd build && ./Main
-	mv build/mary.musicxml build/mary-duet.musicxml .
+	mv build/mary.musicxml build/mary-duet.musicxml build/peter.musicxml .
 	xxd -r -p build/mary.hex > mary.mid
 	xxd -r -p build/mary-duet.hex > mary-duet.mid
+	xxd -r -p build/peter.hex > peter.mid
 
 build/Main: app/Main.agda $(shell find src -name '*.lagda.md')
 	mkdir -p build

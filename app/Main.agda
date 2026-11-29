@@ -11,6 +11,7 @@ open import Data.Unit.Polymorphic using (⊤)
 open import IO using (IO; run; putStrLn; _>>_; writeFile)
 
 open import Data.Musical.Examples.MaryHadALittleLamb
+open import Data.Musical.Examples.PeterAndTheWolf
 
 writeMaybe : String → Maybe String → IO {0ℓ} ⊤
 writeMaybe path (just s) = writeFile path s
@@ -20,5 +21,7 @@ writeMaybe path nothing  = putStrLn (Data.String._++_ "export failed: " path)
 main = run (
   writeFile "mary.musicxml" maryMusicXML >>
   writeFile "mary-duet.musicxml" maryDuetMusicXML >>
+  writeFile "peter.musicxml" peterMusicXML >>
   writeMaybe "mary.hex" maryMidiHex >>
-  writeMaybe "mary-duet.hex" maryDuetMidiHex)
+  writeMaybe "mary-duet.hex" maryDuetMidiHex >>
+  writeMaybe "peter.hex" peterMidiHex)
